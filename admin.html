@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camp Seraphic — Admin Console</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --beige-tint: rgba(232, 218, 196, 0.38);
+    --surface: #ffffff;
+    --surface-alt: #f3ede2;
+    --ink: #1f2d2a;
+    --ink-brown: #38281e;
+    --ink-muted: #5b6b66;
+    --border: #e5ddd0;
+    --border-strong: #cfc3af;
+    --accent: #c85e37;
+    --accent-hover: #b14f2b;
+    --forest: #2d5e40;
+    --forest-bg: #ebf4ee;
+    --river: #2e737d;
+    --river-bg: #eaf3f5;
+    --amber: #9a6515;
+    --amber-bg: #fbf3e2;
+    --red: #a8382b;
+    --red-bg: #fbeceb;
+    --radius: 12px;
+    --shadow-sm: 0 2px 10px rgba(31, 45, 42, 0.04);
+    --shadow-md: 0 14px 36px rgba(31, 45, 42, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .ico {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    flex-shrink: 0;
+  }
+
+  /* App Shell */
+  .shell {
+    display: grid;
+    grid-template-columns: 248px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: #141a18;
+    color: #f5efe6;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #242d2a;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .side-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px 20px;
+    border-bottom: 1px solid rgba(245, 239, 230, 0.1);
+    margin-bottom: 18px;
+    text-decoration: none;
+    color: #f5efe6;
+  }
+  .side-brand-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+  }
+  .side-brand-title span {
+    display: block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8b9690;
+    margin-top: 2px;
+  }
+
+  .side-nav { display: grid; gap: 4px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #b7c0bb;
+    font-family: inherit;
+    font-size: 0.87rem;
+    font-weight: 500;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .nav-item span {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .nav-item.active { background: rgba(200, 94, 55, 0.2); color: #fff; font-weight: 600; }
+  .nav-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--accent);
+    color: #fff;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-foot {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(245, 239, 230, 0.1);
+    display: grid;
+    gap: 8px;
+  }
+  .side-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #9ba5a0;
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 7px 10px;
+    border-radius: 8px;
+    transition: color .15s, background .15s;
+  }
+  .side-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+
+  /* Main Area */
+  .main-col { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(250, 247, 242, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+  .topbar-date { font-size: 0.82rem; color: var(--ink-muted); }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .mobile-menu-btn {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    cursor: pointer;
+    color: var(--ink);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background .15s, border-color .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-outline {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--border-strong);
+  }
+  .btn-outline:hover { background: var(--surface-alt); }
+  .btn-sm { padding: 5px 11px; font-size: 0.77rem; border-radius: 8px; }
+
+  /* Content */
+  .content { padding: 26px 28px 48px; max-width: 1220px; width: 100%; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  .kpi-val {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub { font-size: 0.78rem; color: var(--ink-muted); margin-top: 4px; }
+
+  /* Panels & Tables */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .panel-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-head h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+  .panel-body { padding: 18px 20px; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    background: var(--beige-tint);
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .sort-select {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .search-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 6px 14px;
+    min-width: 220px;
+  }
+  .search-input input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: inherit;
+    font-size: 0.84rem;
+    color: var(--ink);
+    width: 100%;
+  }
+
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #fcfaf6;
+    white-space: nowrap;
+  }
+  td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fcf9f3; }
+
+  .ref-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .guest-cell strong { display: block; font-size: 0.86rem; }
+  .guest-cell small { color: var(--ink-muted); font-size: 0.76rem; }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .status.pending { background: var(--amber-bg); color: var(--amber); }
+  .status.confirmed { background: var(--river-bg); color: var(--river); }
+  .status.checkedin { background: var(--forest-bg); color: var(--forest); }
+  .status.completed { background: var(--surface-alt); color: var(--ink-muted); }
+  .status.cancelled { background: var(--red-bg); color: var(--red); }
+
+  .row-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .overview-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; }
+
+  /* Units Cards */
+  .units-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .unit-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .unit-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .unit-head h3 { margin: 0 0 2px; font-size: 1.05rem; }
+  .unit-head small { color: var(--ink-muted); font-size: 0.8rem; }
+  .unit-rates {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .rate-field label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .rate-field input,
+  .rate-field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .unit-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    gap: 10px;
+  }
+
+  /* Schedule Timeline Grid */
+  .sched-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sched-table th, .sched-table td {
+    text-align: center;
+    padding: 10px 8px;
+    vertical-align: top;
+  }
+  .sched-table th:first-child, .sched-table td:first-child {
+    text-align: left;
+    padding-left: 16px;
+    min-width: 145px;
+    vertical-align: middle;
+  }
+  .sched-today-col {
+    background: #f5efe4 !important;
+    color: var(--ink) !important;
+  }
+  .slot-stack { display: grid; gap: 4px; }
+  .slot-occupied, .slot-pending, .slot-daytour {
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    text-align: left;
+  }
+  .slot-occupied { background: var(--forest-bg); color: var(--forest); border: 1px solid #c7e0cf; }
+  .slot-pending { background: var(--amber-bg); color: var(--amber); border: 1px solid #ebd7ac; }
+  .slot-daytour { background: var(--river-bg); color: var(--river); border: 1px solid #c2dde2; }
+  .slot-open { color: #b4aba0; font-size: 0.72rem; }
+
+  /* Chronological Daily Agenda */
+  .agenda-day {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .agenda-day:last-child { border-bottom: none; }
+  .agenda-date {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .today-tag {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.65rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .agenda-items { display: grid; gap: 6px; }
+  .agenda-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.83rem;
+    cursor: pointer;
+    flex-wrap: wrap;
+  }
+  .agenda-row:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+  .agenda-time {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-brown);
+    min-width: 78px;
+  }
+
+  /* Settings Form */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(20, 29, 26, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    max-width: 540px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-md);
+  }
+  .modal-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 1.02rem; }
+  .modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+  }
+  .modal-body { padding: 18px 20px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .breakdown-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 12px 0;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .b-line {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .b-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--ink);
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 120;
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    display: none;
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { display: block; }
+
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed;
+      left: -260px;
+      top: 0;
+      width: 248px;
+      z-index: 80;
+      transition: left .2s ease;
+    }
+    .sidebar.open { left: 0; }
+    .mobile-menu-btn { display: grid; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .overview-grid, .units-grid, .settings-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .kpi-grid, .unit-rates, .form-row { grid-template-columns: 1fr; }
+    .topbar, .content { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <a href="index.html" class="side-brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M10 47V28A22 22 0 0 1 54 28V47" stroke="#f5efe6" stroke-width="1.6"/>
+        <text x="32" y="16" text-anchor="middle" fill="#f5efe6" font-family="Georgia, serif" font-size="6.4" letter-spacing=".8">CAMP</text>
+        <path d="M43 17L37 25H40.5L36 31H40L35 37H51L46 31H50L45.5 25H49Z" fill="#c99b49"/>
+        <rect x="41.8" y="37" width="2.4" height="7" fill="#c99b49"/>
+        <path d="M11 39L24 27L31 32M45 37L49 34L54 38" stroke="#9b9387" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M27 30L39 30L46 43H33Z" fill="#c99b49"/>
+        <path d="M19 43L27 30L34 43H30.5L27 36.5L23.5 43Z" fill="#c99b49"/>
+        <path d="M24.5 43L27 38.5L29.5 43Z" fill="#c99b49"/>
+        <polygon points="34,33 38,33 40.5,38 36.5,38" fill="#141a18"/>
+        <path d="M10 47.5Q15.5 45 21 47.5T32 47.5T43 47.5T54 47.5" stroke="#489aa6" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M10 51.5Q15.5 49 21 51.5T32 51.5T43 51.5T54 51.5" stroke="#489aa6" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M10 55.5Q15.5 53 21 55.5T32 55.5T43 55.5T54 55.5" stroke="#489aa6" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div class="side-brand-title">
+        CAMP SERAPHIC
+        <span>Admin Console</span>
+      </div>
+    </a>
+
+    <nav class="side-nav" aria-label="Admin sections">
+      <button class="nav-item active" data-view="overview" onclick="switchView('overview', this)">
+        <span>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          Overview
+        </span>
+      </button>
+      <button class="nav-item" data-view="reservations" onclick="switchView('reservations', this)">
+        <span>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Reservations
+        </span>
+        <span class="nav-count" id="pendingBadge">0</span>
+      </button>
+      <button class="nav-item" data-view="units" onclick="switchView('units', this)">
+        <span>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 20h18L12 4 3 20z"/><path d="M9.5 20v-5h5v5"/></svg>
+          Units &amp; Rates
+        </span>
+      </button>
+      <button class="nav-item" data-view="schedule" onclick="switchView('schedule', this)">
+        <span>
+          <svg class="ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          Booking Schedule
+        </span>
+      </button>
+      <button class="nav-item" data-view="settings" onclick="switchView('settings', this)">
+        <span>
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Camp Settings
+        </span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <a href="index.html" class="side-link">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Guest Booking Page
+      </a>
+      <a href="loader.html" class="side-link">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Arrival Loader
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle menu">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <div class="topbar-date" id="todayLabel">Brgy. Daraitan, Tanay, Rizal</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-outline" onclick="exportCSV()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="btn btn-primary" onclick="openNewBookingModal()">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Walk-in / Booking
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- OVERVIEW VIEW -->
+      <section class="view active" id="view-overview">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="overview-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Upcoming &amp; Active Schedule</h2>
+              <button class="btn btn-outline btn-sm" onclick="switchView('reservations', document.querySelector('[data-view=reservations]'))">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Guest</th>
+                    <th>Unit &amp; Schedule</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Unit Status</h2>
+              <button class="btn btn-outline btn-sm" onclick="switchView('units', document.querySelector('[data-view=units]'))">Manage</button>
+            </div>
+            <div class="panel-body" id="overviewUnits"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESERVATIONS VIEW -->
+      <section class="view" id="view-reservations">
+        <div class="panel">
+          <div class="toolbar">
+            <div class="filter-pills" id="statusFilters">
+              <button class="pill active" onclick="setStatusFilter('all', this)">All</button>
+              <button class="pill" onclick="setStatusFilter('pending', this)">Pending</button>
+              <button class="pill" onclick="setStatusFilter('confirmed', this)">Confirmed</button>
+              <button class="pill" onclick="setStatusFilter('checkedin', this)">Checked In</button>
+              <button class="pill" onclick="setStatusFilter('completed', this)">Completed</button>
+              <button class="pill" onclick="setStatusFilter('cancelled', this)">Cancelled</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="bookingSort" class="sort-select" onchange="renderReservations()" aria-label="Sort bookings">
+                <option value="upcoming">Sort: Upcoming Schedule</option>
+                <option value="asc">Sort: Check-in (Earliest First)</option>
+                <option value="desc">Sort: Check-in (Latest First)</option>
+                <option value="pending">Sort: Pending First</option>
+                <option value="amount">Sort: Highest Amount</option>
+              </select>
+              <div class="search-input">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="bookingSearch" placeholder="Search guest, ref, unit..." oninput="renderReservations()">
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Guest</th>
+                  <th>Accommodation</th>
+                  <th>Schedule</th>
+                  <th>Pax</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reservationsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- UNITS & RATES VIEW -->
+      <section class="view" id="view-units">
+        <div class="units-grid" id="unitsGrid"></div>
+      </section>
+
+      <!-- WEEKLY SCHEDULE VIEW -->
+      <section class="view" id="view-schedule">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>7-Day Unit Occupancy Timeline</h2>
+              <div class="topbar-date" id="schedRangeLabel"></div>
+            </div>
+            <div class="sched-controls">
+              <button class="btn btn-outline btn-sm" onclick="shiftSchedule(-7)">Prev 7 Days</button>
+              <button class="btn btn-outline btn-sm" onclick="shiftSchedule(0)">Today</button>
+              <button class="btn btn-outline btn-sm" onclick="shiftSchedule(7)">Next 7 Days</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="sched-table" id="scheduleTable"></table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Chronological Daily Arrivals, Tours &amp; Check-outs</h2>
+            <span class="topbar-date">Sorted by date &amp; time (Day Tour / 2 PM Check-in / 12 PM Check-out)</span>
+          </div>
+          <div id="dailyAgenda"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <div class="settings-grid">
+          <div class="panel">
+            <div class="panel-head"><h2>Camp Details &amp; Standard Fees</h2></div>
+            <div class="panel-body">
+              <form onsubmit="saveSettings(event)">
+                <div class="form-group">
+                  <label for="sAddress">Campsite Address</label>
+                  <input type="text" id="sAddress">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sPhone">Contact Number</label>
+                    <input type="text" id="sPhone">
+                  </div>
+                  <div class="form-group">
+                    <label for="sEmail">Booking Email</label>
+                    <input type="email" id="sEmail">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sCheckin">Check-in Time</label>
+                    <input type="text" id="sCheckin">
+                  </div>
+                  <div class="form-group">
+                    <label for="sCheckout">Check-out Time</label>
+                    <input type="text" id="sCheckout">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sBonfire">Bonfire Rate (₱ / use)</label>
+                    <input type="number" id="sBonfire" min="0">
+                  </div>
+                  <div class="form-group">
+                    <label for="sExtraPax">Extra Guest Charge (₱ / pax)</label>
+                    <input type="number" id="sExtraPax" min="0">
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Data &amp; Policies Summary</h2></div>
+            <div class="panel-body">
+              <p style="font-size:.86rem;color:var(--ink-muted);margin:0 0 14px;">
+                All edits to reservations, unit rates, and camp settings are stored in your browser's local storage so changes remain across reloads.
+              </p>
+              <ul style="margin:0 0 20px;padding-left:18px;font-size:.85rem;color:var(--ink-muted);display:grid;gap:6px;">
+                <li>Kids under 7 years old stay free</li>
+                <li>Pet-friendly grounds · Free on-site parking</li>
+                <li>Walk-ins and advance reservations accepted</li>
+                <li>Guests may bring stoves/extra beddings or rent separately</li>
+              </ul>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-outline" onclick="exportCSV()">Download Bookings CSV</button>
+                <button class="btn btn-outline" style="color:var(--red);border-color:#e4bdb8;" onclick="resetDemoData()">Reset Sample Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Walk-in / Manual Booking Modal -->
+<div class="modal-backdrop" id="newBookingModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>New Walk-in / Reservation</h3>
+      <button class="modal-close" onclick="closeModal('newBookingModal')" aria-label="Close">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form onsubmit="createManualBooking(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nbGuest">Guest Name</label>
+            <input type="text" id="nbGuest" placeholder="e.g. Marco Reyes" required>
+          </div>
+          <div class="form-group">
+            <label for="nbContact">Phone / Facebook</label>
+            <input type="text" id="nbContact" placeholder="09XX XXX XXXX" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nbMode">Booking Type</label>
+            <select id="nbMode" onchange="recalcNewBooking()">
+              <option value="overnight">Overnight (2 PM – 12 PM)</option>
+              <option value="daytour">Day Tour (Per Pax)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="nbUnit">Accommodation</label>
+            <select id="nbUnit" onchange="recalcNewBooking()"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nbIn">Check-in / Date</label>
+            <input type="date" id="nbIn" onchange="recalcNewBooking()" required>
+          </div>
+          <div class="form-group" id="nbOutWrap">
+            <label for="nbOut">Check-out</label>
+            <input type="date" id="nbOut" onchange="recalcNewBooking()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nbPax">Guest Count (pax)</label>
+            <input type="number" id="nbPax" value="2" min="1" max="15" oninput="recalcNewBooking()" required>
+          </div>
+          <div class="form-group">
+            <label for="nbStatus">Initial Status</label>
+            <select id="nbStatus">
+              <option value="confirmed">Confirmed</option>
+              <option value="checkedin">Checked In (Walk-in)</option>
+              <option value="pending">Pending Inquiry</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:.85rem;color:var(--ink);cursor:pointer;">
+            <input type="checkbox" id="nbBonfire" style="width:auto;" onchange="recalcNewBooking()">
+            Include Bonfire (₱<span id="nbBonfireLabel">300</span> / use)
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="nbNotes">Notes (optional)</label>
+          <input type="text" id="nbNotes" placeholder="e.g. Bringing 1 pet, stove rental">
+        </div>
+        <div class="breakdown-box" id="nbBreakdown"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Save Reservation</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reservation Detail Modal -->
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="detailTitle">Reservation Details</h3>
+      <button class="modal-close" onclick="closeModal('detailModal')" aria-label="Close">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = "campSeraphicAdmin_v1";
+
+  function formatLocalYMD(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function offsetDate(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return formatLocalYMD(d);
+  }
+
+  function formatShortDate(ymd) {
+    const dt = new Date(ymd + "T00:00:00");
+    return dt.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
+  }
+
+  function defaultData() {
+    return {
+      settings: {
+        address: "Verallo St., Brgy. Daraitan, Tanay, Rizal 1980",
+        phone: "0960 309 7993",
+        email: "campseraphic@gmail.com",
+        checkin: "2:00 PM",
+        checkout: "12:00 PM",
+        bonfireFee: 300,
+        extraPaxFee: 300
+      },
+      units: [
+        { id: "teepee", name: "Teepee House", weekday: 1500, weekend: 2000, dayTour: 500, includedPax: 2, maxPax: 4, dayMin: 2, dayMax: 4, status: "Available", note: "Common CR & Kitchen" },
+        { id: "cabin", name: "Nature Cabin", weekday: 2500, weekend: 3000, dayTour: 450, includedPax: 4, maxPax: 6, dayMin: 4, dayMax: 6, status: "Available", note: "Common CR & Kitchen" },
+        { id: "ac", name: "AC Room", weekday: 3500, weekend: 4000, dayTour: 0, includedPax: 4, maxPax: 4, dayMin: 0, dayMax: 0, status: "Available", note: "Common CR & Kitchen" },
+        { id: "nipa", name: "Big Nipa Hut", weekday: 4000, weekend: 4500, dayTour: 400, includedPax: 6, maxPax: 10, dayMin: 7, dayMax: 15, status: "Available", note: "Own CR, Kitchen & Outdoor Dining" }
+      ],
+      bookings: [
+        { id: "CS-84K2M", guest: "Marco Villanueva", contact: "0917 542 1830", unitId: "teepee", mode: "overnight", checkin: offsetDate(0), checkout: offsetDate(2), pax: 2, bonfire: true, total: 3800, status: "checkedin", notes: "Arrived 2:15 PM · Evening bonfire" },
+        { id: "CS-39P7L", guest: "Clarisse Dizon", contact: "0918 221 9044", unitId: "nipa", mode: "overnight", checkin: offsetDate(0), checkout: offsetDate(1), pax: 8, bonfire: true, total: 5400, status: "confirmed", notes: "6 included + 2 extra pax · 1 kid under 7 free" },
+        { id: "CS-51R9Q", guest: "Angelo Bautista", contact: "angelo.b@mail.com", unitId: "cabin", mode: "overnight", checkin: offsetDate(1), checkout: offsetDate(3), pax: 4, bonfire: false, total: 5500, status: "pending", notes: "FB Messenger inquiry · Bringing 1 small dog" },
+        { id: "CS-19W4N", guest: "Jessa Mendoza", contact: "0995 710 3381", unitId: "ac", mode: "overnight", checkin: offsetDate(2), checkout: offsetDate(4), pax: 3, bonfire: false, total: 7000, status: "pending", notes: "Requesting extra pillow set" },
+        { id: "CS-62T8B", guest: "Daraitan Hikers Group", contact: "0927 409 8821", unitId: "nipa", mode: "daytour", checkin: offsetDate(1), checkout: offsetDate(1), pax: 9, bonfire: false, total: 3600, status: "confirmed", notes: "Day Tour · Private CR & Kitchen" },
+        { id: "CS-14V3C", guest: "Rafael & Mia Santos", contact: "0916 883 1205", unitId: "teepee", mode: "overnight", checkin: offsetDate(-2), checkout: offsetDate(0), pax: 2, bonfire: true, total: 3300, status: "completed", notes: "Checked out 11:45 AM" }
+      ]
+    };
+  }
+
+  let db = loadData();
+  let statusFilter = "all";
+  let scheduleOffset = 0;
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    const def = defaultData();
+    saveData(def);
+    return def;
+  }
+
+  function saveData(data = db) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function getUnit(id) {
+    return db.units.find(u => u.id === id) || db.units[0];
+  }
+
+  // Unified chronological schedule sorter
+  function sortBookings(list, mode = "upcoming") {
+    const copy = [...list];
+    const statusWeight = { checkedin: 1, confirmed: 2, pending: 3, completed: 4, cancelled: 5 };
+    const modeWeight = { daytour: 0, overnight: 1 };
+
+    return copy.sort((a, b) => {
+      if (mode === "amount") {
+        return Number(b.total) - Number(a.total) || a.checkin.localeCompare(b.checkin);
+      }
+      if (mode === "desc") {
+        return b.checkin.localeCompare(a.checkin) || b.checkout.localeCompare(a.checkout);
+      }
+      if (mode === "pending") {
+        const pa = a.status === "pending" ? 0 : 1;
+        const pb = b.status === "pending" ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        return a.checkin.localeCompare(b.checkin) || (modeWeight[a.mode] - modeWeight[b.mode]);
+      }
+      if (mode === "asc") {
+        return a.checkin.localeCompare(b.checkin) ||
+          (modeWeight[a.mode] - modeWeight[b.mode]) ||
+          a.checkout.localeCompare(b.checkout);
+      }
+      // "upcoming": Active & future stays earliest-first, then completed/cancelled newest-first
+      const activeA = (a.status === "completed" || a.status === "cancelled") ? 1 : 0;
+      const activeB = (b.status === "completed" || b.status === "cancelled") ? 1 : 0;
+      if (activeA !== activeB) return activeA - activeB;
+      if (activeA === 0) {
+        return a.checkin.localeCompare(b.checkin) ||
+          (modeWeight[a.mode] - modeWeight[b.mode]) ||
+          (statusWeight[a.status] - statusWeight[b.status]);
+      }
+      return b.checkout.localeCompare(a.checkout);
+    });
+  }
+
+  function switchView(view, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + view).classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    const titles = {
+      overview: "Overview",
+      reservations: "Reservations",
+      units: "Units & Rates",
+      schedule: "Booking Schedule",
+      settings: "Camp Settings"
+    };
+    document.getElementById("pageTitle").textContent = titles[view] || "Admin";
+    document.getElementById("sidebar").classList.remove("open");
+    renderAll();
+  }
+
+  function toggleSidebar() {
+    document.getElementById("sidebar").classList.toggle("open");
+  }
+
+  function statusLabel(st) {
+    const map = {
+      pending: "Pending",
+      confirmed: "Confirmed",
+      checkedin: "Checked In",
+      completed: "Completed",
+      cancelled: "Cancelled"
+    };
+    return map[st] || st;
+  }
+
+  function renderAll() {
+    const now = new Date();
+    document.getElementById("todayLabel").textContent =
+      `Brgy. Daraitan, Tanay, Rizal · ${now.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}`;
+
+    const pendingCount = db.bookings.filter(b => b.status === "pending").length;
+    document.getElementById("pendingBadge").textContent = pendingCount;
+
+    renderOverview();
+    renderReservations();
+    renderUnits();
+    renderSchedule();
+    loadSettingsForm();
+  }
+
+  function renderOverview() {
+    const active = db.bookings.filter(b => b.status === "checkedin" || b.status === "confirmed");
+    const pending = db.bookings.filter(b => b.status === "pending");
+    const revenue = db.bookings
+      .filter(b => b.status !== "cancelled")
+      .reduce((sum, b) => sum + Number(b.total || 0), 0);
+    const occupiedUnits = new Set(db.bookings.filter(b => b.status === "checkedin").map(b => b.unitId)).size;
+    const bonfires = db.bookings.filter(b => b.bonfire && b.status !== "cancelled").length;
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi">
+        <div class="kpi-label">Pending Inquiries</div>
+        <div class="kpi-val">${pending.length}</div>
+        <div class="kpi-sub">Awaiting confirmation</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active &amp; Upcoming</div>
+        <div class="kpi-val">${active.length}</div>
+        <div class="kpi-sub">${occupiedUnits} of ${db.units.length} units checked in</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Booked Value</div>
+        <div class="kpi-val">₱${revenue.toLocaleString()}</div>
+        <div class="kpi-sub">Excludes cancelled stays</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bonfire Requests</div>
+        <div class="kpi-val">${bonfires}</div>
+        <div class="kpi-sub">₱${db.settings.bonfireFee}/use add-on</div>
+      </div>
+    `;
+
+    const upcoming = sortBookings(
+      db.bookings.filter(b => b.status !== "completed" && b.status !== "cancelled"),
+      "asc"
+    ).slice(0, 6);
+
+    document.getElementById("overviewTable").innerHTML = upcoming.length ? upcoming.map(b => {
+      const unit = getUnit(b.unitId);
+      const sched = b.mode === "daytour"
+        ? `${formatShortDate(b.checkin)} (Day Tour)`
+        : `${formatShortDate(b.checkin)} → ${formatShortDate(b.checkout)}`;
+      return `
+        <tr>
+          <td class="guest-cell">
+            <strong>${b.guest}</strong>
+            <small>${b.id} · ${b.pax} pax</small>
+          </td>
+          <td class="guest-cell">
+            <strong>${unit.name}</strong>
+            <small>${sched}</small>
+          </td>
+          <td><strong>₱${Number(b.total).toLocaleString()}</strong></td>
+          <td><span class="status ${b.status}">${statusLabel(b.status)}</span></td>
+          <td class="row-actions">
+            ${b.status === "pending" ? `<button class="btn btn-primary btn-sm" onclick="updateStatus('${b.id}','confirmed')">Confirm</button>` : ""}
+            ${b.status === "confirmed" ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${b.id}','checkedin')">Check In</button>` : ""}
+            <button class="btn btn-outline btn-sm" onclick="openDetailModal('${b.id}')">Details</button>
+          </td>
+        </tr>`;
+    }).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--ink-muted);">No upcoming bookings.</td></tr>`;
+
+    document.getElementById("overviewUnits").innerHTML = db.units.map(u => {
+      const liveStay = db.bookings.find(b => b.unitId === u.id && b.status === "checkedin");
+      const badgeClass = liveStay ? "checkedin" : (u.status === "Maintenance" ? "cancelled" : "confirmed");
+      const badgeText = liveStay ? `Occupied (${liveStay.guest.split(" ")[0]})` : u.status;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <strong style="font-size:.9rem;display:block;">${u.name}</strong>
+            <small style="color:var(--ink-muted);font-size:.77rem;">₱${u.weekday.toLocaleString()} wkdy · ₱${u.weekend.toLocaleString()} wknd</small>
+          </div>
+          <span class="status ${badgeClass}">${badgeText}</span>
+        </div>`;
+    }).join("");
+  }
+
+  function setStatusFilter(filter, btn) {
+    statusFilter = filter;
+    document.querySelectorAll("#statusFilters .pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    renderReservations();
+  }
+
+  function renderReservations() {
+    const q = (document.getElementById("bookingSearch").value || "").trim().toLowerCase();
+    const sortMode = document.getElementById("bookingSort").value;
+    const filtered = db.bookings.filter(b => {
+      const unit = getUnit(b.unitId);
+      const matchSt = statusFilter === "all" || b.status === statusFilter;
+      const matchQ = !q ||
+        b.guest.toLowerCase().includes(q) ||
+        b.id.toLowerCase().includes(q) ||
+        unit.name.toLowerCase().includes(q);
+      return matchSt && matchQ;
+    });
+    const list = sortBookings(filtered, sortMode);
+
+    const tbody = document.getElementById("reservationsTable");
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--ink-muted);">No reservations match this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(b => {
+      const unit = getUnit(b.unitId);
+      const sched = b.mode === "daytour"
+        ? `<strong>${formatShortDate(b.checkin)}</strong><br><small style="color:var(--ink-muted);">Day Tour</small>`
+        : `<strong>${formatShortDate(b.checkin)} → ${formatShortDate(b.checkout)}</strong><br><small style="color:var(--ink-muted);">${b.checkin}</small>`;
+      return `
+        <tr>
+          <td class="ref-code">${b.id}</td>
+          <td class="guest-cell"><strong>${b.guest}</strong><small>${b.contact}</small></td>
+          <td>${unit.name}${b.bonfire ? `<br><small style="color:var(--accent);">+ Bonfire</small>` : ""}</td>
+          <td>${sched}</td>
+          <td>${b.pax} pax</td>
+          <td><strong>₱${Number(b.total).toLocaleString()}</strong></td>
+          <td><span class="status ${b.status}">${statusLabel(b.status)}</span></td>
+          <td>
+            <div class="row-actions">
+              ${b.status === "pending" ? `<button class="btn btn-primary btn-sm" onclick="updateStatus('${b.id}','confirmed')">Confirm</button>` : ""}
+              ${b.status === "confirmed" ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${b.id}','checkedin')">Check In</button>` : ""}
+              ${b.status === "checkedin" ? `<button class="btn btn-outline btn-sm" onclick="updateStatus('${b.id}','completed')">Check Out</button>` : ""}
+              <button class="btn btn-outline btn-sm" onclick="openDetailModal('${b.id}')">View</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join("");
+  }
+
+  function renderUnits() {
+    document.getElementById("unitsGrid").innerHTML = db.units.map((u, idx) => `
+      <div class="unit-card">
+        <div class="unit-head">
+          <div>
+            <h3>${u.name}</h3>
+            <small>${u.includedPax} pax included (max ${u.maxPax} pax) · ${u.note}</small>
+          </div>
+          <span class="status ${u.status === "Available" ? "checkedin" : "cancelled"}">${u.status}</span>
+        </div>
+        <div class="unit-rates">
+          <div class="rate-field">
+            <label>Weekday (₱)</label>
+            <input type="number" id="uWkdy-${idx}" value="${u.weekday}" min="0">
+          </div>
+          <div class="rate-field">
+            <label>Weekend (₱)</label>
+            <input type="number" id="uWknd-${idx}" value="${u.weekend}" min="0">
+          </div>
+          <div class="rate-field">
+            <label>Day Tour / Pax</label>
+            <input type="number" id="uDt-${idx}" value="${u.dayTour}" min="0" ${u.dayTour === 0 ? "disabled" : ""}>
+          </div>
+        </div>
+        <div class="unit-foot">
+          <div class="rate-field" style="flex:1;">
+            <select id="uStat-${idx}">
+              <option value="Available" ${u.status === "Available" ? "selected" : ""}>Available</option>
+              <option value="Maintenance" ${u.status === "Maintenance" ? "selected" : ""}>Maintenance</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="saveUnit(${idx})">Save Changes</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function saveUnit(idx) {
+    const u = db.units[idx];
+    u.weekday = Number(document.getElementById(`uWkdy-${idx}`).value) || u.weekday;
+    u.weekend = Number(document.getElementById(`uWknd-${idx}`).value) || u.weekend;
+    if (u.dayTour > 0) {
+      u.dayTour = Number(document.getElementById(`uDt-${idx}`).value) || u.dayTour;
+    }
+    u.status = document.getElementById(`uStat-${idx}`).value;
+    saveData();
+    renderAll();
+    showToast(`${u.name} updated`);
+  }
+
+  function shiftSchedule(delta) {
+    scheduleOffset = delta === 0 ? 0 : scheduleOffset + delta;
+    renderSchedule();
+  }
+
+  function renderSchedule() {
+    const todayYMD = offsetDate(0);
+    const days = Array.from({ length: 7 }, (_, i) => offsetDate(scheduleOffset + i));
+    document.getElementById("schedRangeLabel").textContent =
+      `${formatShortDate(days[0])} – ${formatShortDate(days[days.length - 1])}`;
+
+    const headCols = days.map(d => {
+      const dt = new Date(d + "T00:00:00");
+      const isToday = d === todayYMD;
+      return `<th class="${isToday ? "sched-today-col" : ""}">${dt.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })}${isToday ? " (Today)" : ""}</th>`;
+    }).join("");
+
+    const activeBookings = sortBookings(
+      db.bookings.filter(b => b.status !== "cancelled"),
+      "asc"
+    );
+
+    const rows = db.units.map(u => {
+      const cells = days.map(dayStr => {
+        const matches = activeBookings.filter(b => {
+          if (b.unitId !== u.id) return false;
+          if (b.mode === "daytour") return b.checkin === dayStr;
+          return dayStr >= b.checkin && dayStr < b.checkout;
+        });
+        const tdCls = dayStr === todayYMD ? 'class="sched-today-col"' : "";
+        if (!matches.length) return `<td ${tdCls}><span class="slot-open">Open</span></td>`;
+
+        const chips = matches.map(m => {
+          let cls = "slot-occupied";
+          if (m.status === "pending") cls = "slot-pending";
+          else if (m.mode === "daytour") cls = "slot-daytour";
+          const prefix = m.mode === "daytour" ? "Day: " : (m.checkin === dayStr ? "In: " : "");
+          return `<span class="${cls}" onclick="openDetailModal('${m.id}')" title="${m.guest} (${statusLabel(m.status)})">${prefix}${m.guest.split(" ")[0]} (${m.pax}p)</span>`;
+        }).join("");
+
+        return `<td ${tdCls}><div class="slot-stack">${chips}</div></td>`;
+      }).join("");
+      return `<tr><td><strong>${u.name}</strong></td>${cells}</tr>`;
+    }).join("");
+
+    document.getElementById("scheduleTable").innerHTML = `
+      <thead><tr><th>Unit</th>${headCols}</tr></thead>
+      <tbody>${rows}</tbody>
+    `;
+
+    // Build chronological daily arrival/tour/checkout agenda for the 7-day window
+    const agendaHtml = days.map(dayStr => {
+      const events = [];
+      activeBookings.forEach(b => {
+        const uName = getUnit(b.unitId).name;
+        if (b.mode === "daytour" && b.checkin === dayStr) {
+          events.push({ order: 1, time: "Day Tour", label: "Day Tour", booking: b, unitName: uName });
+        } else {
+          if (b.checkout === dayStr) {
+            events.push({ order: 0, time: db.settings.checkout || "12:00 PM", label: "Check-out", booking: b, unitName: uName });
+          }
+          if (b.checkin === dayStr) {
+            events.push({ order: 2, time: db.settings.checkin || "2:00 PM", label: "Check-in", booking: b, unitName: uName });
+          }
+        }
+      });
+
+      events.sort((a, b) => a.order - b.order || a.unitName.localeCompare(b.unitName));
+
+      const dt = new Date(dayStr + "T00:00:00");
+      const dayTitle = dt.toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+      const body = events.length ? events.map(ev => `
+        <div class="agenda-row" onclick="openDetailModal('${ev.booking.id}')">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span class="agenda-time">${ev.time}</span>
+            <strong>${ev.label}</strong>
+            <span>· ${ev.unitName}</span>
+            <span style="color:var(--ink-muted);">— ${ev.booking.guest} (${ev.booking.pax} pax)</span>
+          </div>
+          <span class="status ${ev.booking.status}">${statusLabel(ev.booking.status)}</span>
+        </div>`).join("") : `<div style="font-size:.82rem;color:var(--ink-muted);">No scheduled arrivals or check-outs.</div>`;
+
+      return `
+        <div class="agenda-day">
+          <div class="agenda-date">
+            ${dayTitle}
+            ${dayStr === todayYMD ? `<span class="today-tag">TODAY</span>` : ""}
+          </div>
+          <div class="agenda-items">${body}</div>
+        </div>`;
+    }).join("");
+
+    document.getElementById("dailyAgenda").innerHTML = agendaHtml;
+  }
+
+  function updateStatus(id, nextStatus) {
+    const b = db.bookings.find(x => x.id === id);
+    if (!b) return;
+    b.status = nextStatus;
+    saveData();
+    renderAll();
+    showToast(`${b.id} marked as ${statusLabel(nextStatus)}`);
+  }
+
+  function deleteBooking(id) {
+    db.bookings = db.bookings.filter(x => x.id !== id);
+    saveData();
+    closeModal("detailModal");
+    renderAll();
+    showToast(`Deleted booking ${id}`);
+  }
+
+  function openDetailModal(id) {
+    const b = db.bookings.find(x => x.id === id);
+    if (!b) return;
+    const u = getUnit(b.unitId);
+    document.getElementById("detailTitle").textContent = `${b.id} · ${b.guest}`;
+    document.getElementById("detailBody").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span class="status ${b.status}">${statusLabel(b.status)}</span>
+        <strong style="font-size:1.15rem;">₱${Number(b.total).toLocaleString()}</strong>
+      </div>
+      <div class="breakdown-box" style="margin-top:0;">
+        <div class="b-line"><span>Unit</span><strong>${u.name}</strong></div>
+        <div class="b-line"><span>Type</span><span>${b.mode === "daytour" ? "Day Tour" : "Overnight (2 PM – 12 PM)"}</span></div>
+        <div class="b-line"><span>Dates</span><span>${b.mode === "daytour" ? b.checkin : `${b.checkin} → ${b.checkout}`}</span></div>
+        <div class="b-line"><span>Guests</span><span>${b.pax} pax</span></div>
+        <div class="b-line"><span>Contact</span><span>${b.contact}</span></div>
+        <div class="b-line"><span>Bonfire</span><span>${b.bonfire ? `Yes (+₱${db.settings.bonfireFee})` : "No"}</span></div>
+        ${b.notes ? `<div class="b-line"><span>Notes</span><span>${b.notes}</span></div>` : ""}
+      </div>
+      <div class="form-group">
+        <label for="detailStatusSel">Change Status</label>
+        <select id="detailStatusSel" onchange="updateStatus('${b.id}', this.value); openDetailModal('${b.id}');">
+          <option value="pending" ${b.status === "pending" ? "selected" : ""}>Pending</option>
+          <option value="confirmed" ${b.status === "confirmed" ? "selected" : ""}>Confirmed</option>
+          <option value="checkedin" ${b.status === "checkedin" ? "selected" : ""}>Checked In</option>
+          <option value="completed" ${b.status === "completed" ? "selected" : ""}>Completed</option>
+          <option value="cancelled" ${b.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+        </select>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:16px;">
+        <button class="btn btn-outline" style="color:var(--red);border-color:#e4bdb8;" onclick="deleteBooking('${b.id}')">Delete</button>
+        <button class="btn btn-primary" onclick="closeModal('detailModal')">Done</button>
+      </div>
+    `;
+    document.getElementById("detailModal").classList.add("open");
+  }
+
+  function openNewBookingModal() {
+    const unitSel = document.getElementById("nbUnit");
+    unitSel.innerHTML = db.units.map(u => `<option value="${u.id}">${u.name}</option>`).join("");
+    document.getElementById("nbIn").value = offsetDate(0);
+    document.getElementById("nbOut").value = offsetDate(1);
+    document.getElementById("nbBonfireLabel").textContent = db.settings.bonfireFee;
+    document.getElementById("nbGuest").value = "";
+    document.getElementById("nbContact").value = "";
+    document.getElementById("nbNotes").value = "";
+    document.getElementById("nbBonfire").checked = false;
+    recalcNewBooking();
+    document.getElementById("newBookingModal").classList.add("open");
+  }
+
+  function calcBookingCost(mode, unitId, inVal, outVal, pax, bonfire) {
+    const u = getUnit(unitId);
+    const bonfireFee = bonfire ? Number(db.settings.bonfireFee) : 0;
+    const extraRate = Number(db.settings.extraPaxFee);
+
+    if (mode === "daytour") {
+      const dtRate = u.dayTour || Math.round(u.weekday / u.includedPax);
+      const effPax = Math.max(pax, u.dayMin || 1);
+      const base = effPax * dtRate;
+      return {
+        lines: [
+          [`Day tour: ₱${dtRate} × ${effPax} pax`, base],
+          ...(bonfireFee ? [["Bonfire", bonfireFee]] : [])
+        ],
+        total: base + bonfireFee
+      };
+    }
+
+    const start = new Date(inVal + "T00:00:00");
+    const end = new Date(outVal + "T00:00:00");
+    let nights = Math.round((end - start) / 86400000);
+    if (!nights || nights < 1) nights = 1;
+    let wkdy = 0, wknd = 0;
+    for (let i = 0; i < nights; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      if (d.getDay() === 5 || d.getDay() === 6) wknd++;
+      else wkdy++;
+    }
+    const stayCost = (wkdy * u.weekday) + (wknd * u.weekend);
+    const extraPax = u.id === "ac" ? 0 : Math.max(0, pax - u.includedPax);
+    const extraCost = extraPax * extraRate * nights;
+    const lines = [];
+    if (wkdy) lines.push([`Weekday: ₱${u.weekday.toLocaleString()} × ${wkdy}`, wkdy * u.weekday]);
+    if (wknd) lines.push([`Weekend: ₱${u.weekend.toLocaleString()} × ${wknd}`, wknd * u.weekend]);
+    if (extraCost) lines.push([`Extra guest (${extraPax} pax × ₱${extraRate} × ${nights}n)`, extraCost]);
+    if (bonfireFee) lines.push(["Bonfire", bonfireFee]);
+    return { lines, total: stayCost + extraCost + bonfireFee };
+  }
+
+  function recalcNewBooking() {
+    const mode = document.getElementById("nbMode").value;
+    document.getElementById("nbOutWrap").style.display = mode === "overnight" ? "block" : "none";
+    const unitId = document.getElementById("nbUnit").value;
+    const inVal = document.getElementById("nbIn").value;
+    const outVal = document.getElementById("nbOut").value;
+    const pax = Number(document.getElementById("nbPax").value || 2);
+    const bonfire = document.getElementById("nbBonfire").checked;
+
+    const calc = calcBookingCost(mode, unitId, inVal, outVal, pax, bonfire);
+    document.getElementById("nbBreakdown").innerHTML = `
+      ${calc.lines.map(([lbl, amt]) => `<div class="b-line"><span>${lbl}</span><span>₱${amt.toLocaleString()}</span></div>`).join("")}
+      <div class="b-total"><span>Total Amount</span><span>₱${calc.total.toLocaleString()}</span></div>
+    `;
+  }
+
+  function createManualBooking(event) {
+    event.preventDefault();
+    const mode = document.getElementById("nbMode").value;
+    const unitId = document.getElementById("nbUnit").value;
+    const inVal = document.getElementById("nbIn").value;
+    const outVal = mode === "overnight" ? document.getElementById("nbOut").value : inVal;
+    const pax = Number(document.getElementById("nbPax").value || 2);
+    const bonfire = document.getElementById("nbBonfire").checked;
+    const calc = calcBookingCost(mode, unitId, inVal, outVal, pax, bonfire);
+
+    const newB = {
+      id: "CS-" + Math.random().toString(36).substring(2, 7).toUpperCase(),
+      guest: document.getElementById("nbGuest").value.trim(),
+      contact: document.getElementById("nbContact").value.trim(),
+      unitId,
+      mode,
+      checkin: inVal,
+      checkout: outVal,
+      pax,
+      bonfire,
+      total: calc.total,
+      status: document.getElementById("nbStatus").value,
+      notes: document.getElementById("nbNotes").value.trim()
+    };
+
+    db.bookings.push(newB);
+    saveData();
+    closeModal("newBookingModal");
+    renderAll();
+    showToast(`Added ${newB.id} for ${newB.guest}`);
+  }
+
+  function loadSettingsForm() {
+    document.getElementById("sAddress").value = db.settings.address;
+    document.getElementById("sPhone").value = db.settings.phone;
+    document.getElementById("sEmail").value = db.settings.email;
+    document.getElementById("sCheckin").value = db.settings.checkin;
+    document.getElementById("sCheckout").value = db.settings.checkout;
+    document.getElementById("sBonfire").value = db.settings.bonfireFee;
+    document.getElementById("sExtraPax").value = db.settings.extraPaxFee;
+  }
+
+  function saveSettings(event) {
+    event.preventDefault();
+    db.settings.address = document.getElementById("sAddress").value.trim();
+    db.settings.phone = document.getElementById("sPhone").value.trim();
+    db.settings.email = document.getElementById("sEmail").value.trim();
+    db.settings.checkin = document.getElementById("sCheckin").value.trim();
+    db.settings.checkout = document.getElementById("sCheckout").value.trim();
+    db.settings.bonfireFee = Number(document.getElementById("sBonfire").value) || 300;
+    db.settings.extraPaxFee = Number(document.getElementById("sExtraPax").value) || 300;
+    saveData();
+    renderAll();
+    showToast("Camp settings saved");
+  }
+
+  function exportCSV() {
+    const header = ["Reference", "Guest", "Contact", "Unit", "Mode", "Check-in", "Check-out", "Pax", "Bonfire", "Total (PHP)", "Status", "Notes"];
+    const sorted = sortBookings(db.bookings, "asc");
+    const rows = sorted.map(b => [
+      b.id,
+      `"${b.guest.replace(/"/g, '""')}"`,
+      `"${b.contact.replace(/"/g, '""')}"`,
+      `"${getUnit(b.unitId).name}"`,
+      b.mode,
+      b.checkin,
+      b.checkout,
+      b.pax,
+      b.bonfire ? "Yes" : "No",
+      b.total,
+      b.status,
+      `"${(b.notes || "").replace(/"/g, '""')}"`
+    ]);
+    const csv = [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `camp-seraphic-schedule-${offsetDate(0)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Chronological schedule CSV downloaded");
+  }
+
+  function resetDemoData() {
+    db = defaultData();
+    saveData();
+    renderAll();
+    showToast("Sample bookings & rates restored");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  ["newBookingModal", "detailModal"].forEach(id => {
+    document.getElementById(id).addEventListener("click", e => {
+      if (e.target.id === id) closeModal(id);
+    });
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
