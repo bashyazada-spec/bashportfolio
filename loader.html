@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loading</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #fff; }
+  svg { width: 240px; height: 240px; display: block; --D: 17s; }
+
+  #root { animation: rootf var(--D) infinite; }
+  #far { animation: sF var(--D) infinite; }
+  #nh { animation: sH var(--D) infinite; }
+  #bk { animation: sB var(--D) infinite; }
+  #nm { animation: sM2 var(--D) infinite; }
+  #mid { animation: sM var(--D) infinite; }
+  #near { animation: sN var(--D) infinite; }
+
+  .rip1 { animation: rip 5.5s infinite ease-in-out; }
+  .rip2 { animation: rip 7.5s infinite ease-in-out reverse; }
+  .duck1 { animation: duckBob 3.2s infinite ease-in-out; }
+  .duck2 { animation: duckBob 3.8s -1.4s infinite ease-in-out; }
+
+  .walkx { animation: wx var(--D) infinite linear; }
+  .bob { animation: bob 1.3s infinite ease-in-out; }
+  .thigh, .am { animation: sw 1.3s infinite ease-in-out; }
+  .shin { animation: sh 1.3s infinite ease-in-out; }
+  .lg.f .thigh, .lg.f .shin, .am { animation-delay: -.65s; }
+  .am.b { animation-delay: 0s; }
+
+  /* Follower Chickens */
+  .ch-follow { animation: chFollow var(--D) infinite linear; }
+  .ch-jump1 { animation: chJump var(--D) infinite ease-in-out; }
+  .ch-jump2 { animation: chJump var(--D) -.18s infinite ease-in-out; }
+  .ch-wing1 { animation: chWave var(--D) infinite ease-in-out; }
+  .ch-wing2 { animation: chWave var(--D) -.15s infinite ease-in-out; }
+  .ch-leg1 { animation: chStepA var(--D) infinite linear; }
+  .ch-leg2 { animation: chStepB var(--D) infinite linear; }
+
+  /* Ambient Grass Chickens */
+  .roam1 { animation: roamA 7s infinite ease-in-out; }
+  .roam2 { animation: roamB 9s -2s infinite ease-in-out; }
+  .peck { animation: peck 2.8s infinite ease-in-out; }
+  .peck2 { animation: peck 3.4s -1.2s infinite ease-in-out; }
+
+  .leaf { transform-origin: -25px 278px; animation: door var(--D) infinite; }
+  .inn { animation: inn var(--D) infinite; }
+  .glow { opacity: 0; animation: inn var(--D) infinite; }
+  .win { animation: win var(--D) infinite; }
+  .bulb { animation: bulb var(--D) infinite; }
+  .drift { animation: drift 6s infinite linear; }
+  .flame { animation: flicker .45s infinite alternate ease-in-out; }
+  .bar { transform-origin: 170px 420px; animation: bar var(--D) infinite; }
+
+  @keyframes rootf { 0% { opacity: 0; } 5% { opacity: 1; } 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
+
+  /* 5s trail approach, same walking/scrolling speed */
+  @keyframes sN { 0% { transform: translateX(800px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(1600px); } }
+  @keyframes sM { 0% { transform: translateX(480px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(960px); } }
+  @keyframes sM2 { 0% { transform: translateX(240px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(480px); } }
+  @keyframes sH { 0% { transform: translateX(320px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(640px); } }
+  @keyframes sB { 0% { transform: translateX(280px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(560px); } }
+  @keyframes sF { 0% { transform: translateX(95px); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: translateX(190px); } }
+
+  @keyframes rip { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-14px); } }
+  @keyframes duckBob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-4px, -1.2px); } }
+
+  /* Walk & Entry */
+  @keyframes wx { 0%, 29.5% { transform: translateX(0); opacity: 1; } 61% { transform: translateX(-222px); opacity: 1; } 65%, 100% { transform: translateX(-238px); opacity: 0; } }
+  @keyframes sw { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(-20deg); } }
+  @keyframes sh { 0%, 100% { transform: rotate(-3deg); } 40% { transform: rotate(-3deg); } 75% { transform: rotate(-40deg); } }
+  @keyframes bob { 0%, 50%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-1.5px); } }
+
+  /* Follower Chickens */
+  @keyframes chFollow { 0%, 29.5% { transform: translateX(0); } 59.5%, 100% { transform: translateX(-196px); } }
+  @keyframes chJump {
+    0%, 6.5%, 13%, 19.5%, 26%, 32.5%, 39%, 45.5%, 52%, 58.5% { transform: translateY(0); }
+    3.25%, 9.75%, 16.25%, 22.75%, 29.25%, 35.75%, 42.25%, 48.75%, 55.25% { transform: translateY(-1.6px); }
+    59.5%, 65% { transform: translateY(0); }
+    69% { transform: translateY(-11px); }
+    72.5% { transform: translateY(0); }
+    76% { transform: translateY(-11px); }
+    79.5% { transform: translateY(0); }
+    83% { transform: translateY(-11px); }
+    86.5% { transform: translateY(0); }
+    90% { transform: translateY(-10px); }
+    93.5%, 100% { transform: translateY(0); }
+  }
+  @keyframes chWave {
+    0%, 65% { transform: rotate(0deg); }
+    69%, 76%, 83%, 90% { transform: rotate(-48deg); }
+    72.5%, 79.5%, 86.5%, 93.5% { transform: rotate(12deg); }
+    96%, 100% { transform: rotate(0deg); }
+  }
+  @keyframes chStepA {
+    0%, 6.5%, 13%, 19.5%, 26%, 32.5%, 39%, 45.5%, 52%, 58.5% { transform: rotate(22deg); }
+    3.25%, 9.75%, 16.25%, 22.75%, 29.25%, 35.75%, 42.25%, 48.75%, 55.25% { transform: rotate(-22deg); }
+    60%, 100% { transform: rotate(0deg); }
+  }
+  @keyframes chStepB {
+    0%, 6.5%, 13%, 19.5%, 26%, 32.5%, 39%, 45.5%, 52%, 58.5% { transform: rotate(-22deg); }
+    3.25%, 9.75%, 16.25%, 22.75%, 29.25%, 35.75%, 42.25%, 48.75%, 55.25% { transform: rotate(22deg); }
+    60%, 100% { transform: rotate(0deg); }
+  }
+
+  /* Ambient Grass Chickens */
+  @keyframes roamA { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(-18px); } 50% { transform: translateX(-18px); } 95% { transform: translateX(0); } }
+  @keyframes roamB { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(16px); } 50% { transform: translateX(16px); } 95% { transform: translateX(0); } }
+  @keyframes peck { 0%, 60%, 100% { transform: rotate(0deg); } 70%, 82% { transform: rotate(-26deg); } 76% { transform: rotate(-8deg); } }
+
+  @keyframes door { 0%, 49% { transform: scaleX(1); } 54%, 66% { transform: scaleX(.12); } 71%, 100% { transform: scaleX(1); } }
+  @keyframes inn { 0%, 49% { opacity: 0; } 54%, 67% { opacity: 1; } 73%, 100% { opacity: .65; } }
+  @keyframes win { 0%, 67% { fill: #2b2119; } 73%, 100% { fill: #ffc766; } }
+  @keyframes bulb { 0%, 60% { fill: #fff4cc; opacity: .55; } 68%, 100% { fill: #ffe075; opacity: 1; } }
+  @keyframes flicker { 0% { transform: scale(1, 1) skewX(-2deg); } 100% { transform: scale(1.06, .92) skewX(3deg); } }
+  @keyframes bar { 0% { transform: scaleX(0); animation-timing-function: cubic-bezier(.35,.05,.25,1); } 29.5%, 100% { transform: scaleX(1); } }
+  @keyframes drift { 0% { transform: translate(0,0); opacity: 0; } 20% { opacity: .85; } 100% { transform: translate(var(--dx),var(--dy)); opacity: 0; } }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 400 400" width="240" height="240" role="img" aria-label="Loading">
+  <defs>
+    <clipPath id="c"><rect x="40" y="40" width="400" height="400" rx="28"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9d6e5"/>
+      <stop offset=".6" stop-color="#f3dcc0"/>
+      <stop offset="1" stop-color="#f7c99b"/>
+    </linearGradient>
+    <linearGradient id="riv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b8fa3"/>
+      <stop offset=".45" stop-color="#6db4c4"/>
+      <stop offset="1" stop-color="#92cfd4"/>
+    </linearGradient>
+    <linearGradient id="grd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7aa65a"/>
+      <stop offset="1" stop-color="#3f6b3a"/>
+    </linearGradient>
+    <radialGradient id="gl">
+      <stop offset="0" stop-color="#ffc766" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ffc766" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Background Trees -->
+    <g id="pine-bk" stroke="none">
+      <path d="M-2.2 0L-1.5 -18H1.5L2.2 0Z" fill="#7c634d"/>
+      <path d="M0 -62L-13 -42Q-6 -39 0 -41Q6 -39 13 -42Z" fill="#5b9178"/>
+      <path d="M0 -48L-17 -26Q-8 -22 0 -25Q8 -22 17 -26Z" fill="#53886f"/>
+      <path d="M0 -33L-21 -10Q-10 -6 0 -9Q10 -6 21 -10Z" fill="#4c7f67"/>
+      <path d="M0 -62L13 -42Q6 -40 0 -41ZM0 -48L17 -26Q8 -23 0 -25ZM0 -33L21 -10Q10 -7 0 -9Z" fill="#6da389" opacity=".55"/>
+    </g>
+    <g id="leaf-bk" stroke="none">
+      <path d="M-2.2 0L-1.5 -24H1.5L2.2 0Z" fill="#7c634d"/>
+      <path d="M-15 -22C-22 -22 -24 -34 -16 -39C-17 -49 -7 -55 1 -53C9 -56 19 -48 18 -38C25 -33 22 -22 14 -22Z" fill="#5f9473"/>
+      <path d="M-2 -52C7 -55 17 -48 16 -38C22 -34 20 -25 14 -24C9 -30 4 -42 -2 -52Z" fill="#75aa87" opacity=".65"/>
+    </g>
+
+    <!-- Midground Trees -->
+    <g id="pine-mid">
+      <path d="M-3 0L-2 -24H2L3 0Z" fill="#6c4d35" stroke="#3c2a1e" stroke-width="1"/>
+      <g stroke="#29523d" stroke-width="1.1">
+        <path d="M0 -42L-27 -13Q-13 -8 0 -12Q13 -8 27 -13Z" fill="#356b52"/>
+        <path d="M0 -60L-22 -29Q-10 -24 0 -28Q10 -24 22 -29Z" fill="#3c755a"/>
+        <path d="M0 -77L-17 -45Q-8 -41 0 -44Q8 -41 17 -45Z" fill="#448265"/>
+        <path d="M0 -92L-11 -63Q-5 -60 0 -62Q5 -60 11 -63Z" fill="#4d8f70"/>
+      </g>
+      <path d="M0 -92L11 -63Q5 -60 0 -62ZM0 -77L17 -45Q8 -42 0 -44ZM0 -60L22 -29Q10 -25 0 -28ZM0 -42L27 -13Q13 -9 0 -12Z" fill="#63a885" opacity=".45" stroke="none"/>
+    </g>
+    <g id="leaf-mid">
+      <path d="M-3 0L-2 -28L-8 -37M2 -27L7 -35M-2 -28H2L3 0" fill="#6c4d35" stroke="#3c2a1e" stroke-width="1.1"/>
+      <path d="M-20 -27C-30 -27 -33 -42 -23 -49C-25 -62 -13 -71 -2 -68C8 -74 23 -66 23 -53C33 -46 30 -28 19 -27Z" fill="#427d55" stroke="#285237" stroke-width="1.2"/>
+      <path d="M-2 -68C8 -73 22 -65 22 -53C29 -47 28 -34 19 -30C12 -30 6 -36 4 -44C-4 -49 -5 -60 -2 -68Z" fill="#579869" stroke="none"/>
+      <circle cx="10" cy="-54" r="9" fill="#6aad78" opacity=".6" stroke="none"/>
+    </g>
+
+    <!-- Foreground Trees -->
+    <g id="pine-near">
+      <path d="M-5.5 0Q-4 -10 -3.5 -30H3.5Q4 -10 5.5 0Z" fill="#5c3d28" stroke="#1f2d2a" stroke-width="1.4"/>
+      <path d="M-4.5 -1Q-3 -10 -2.8 -28H-0.5L-1 0Z" fill="#432b1b" stroke="none"/>
+      <g stroke="#1f2d2a" stroke-width="1.4">
+        <path d="M0 -55L-38 -15Q-20 -8 0 -14Q20 -8 38 -15Z" fill="#23543d"/>
+        <path d="M0 -80L-32 -37Q-16 -30 0 -36Q16 -30 32 -37Z" fill="#2a6348"/>
+        <path d="M0 -104L-25 -59Q-12 -53 0 -58Q12 -53 25 -59Z" fill="#327254"/>
+        <path d="M0 -126L-16 -83Q-8 -78 0 -82Q8 -78 16 -83Z" fill="#3b8260"/>
+      </g>
+      <path d="M0 -126L16 -83Q8 -79 0 -82ZM0 -104L25 -59Q12 -54 0 -58ZM0 -80L32 -37Q16 -31 0 -36ZM0 -55L38 -15Q20 -9 0 -14Z" fill="#529e76" opacity=".55" stroke="none"/>
+      <path d="M-12 -36Q-6 -32 0 -35M-9 -58Q-4 -54 0 -57M-6 -81Q-3 -79 0 -81" stroke="#193d2c" stroke-width="1.1"/>
+    </g>
+    <g id="leaf-near">
+      <path d="M-6 0Q-4 -12 -3.5 -38H3.5Q4 -12 6 0Z" fill="#5c3d28" stroke="#1f2d2a" stroke-width="1.4"/>
+      <path d="M-2 -34L-13 -48M1.5 -35L12 -49" stroke="#5c3d28" stroke-width="3.2"/>
+      <path d="M-2 -34L-13 -48M1.5 -35L12 -49" stroke="#1f2d2a" stroke-width="1.2"/>
+      <path d="M-28 -35C-42 -35 -46 -56 -32 -66C-35 -83 -19 -95 -4 -91C9 -100 31 -89 31 -71C45 -62 41 -36 26 -35Z" fill="#2d6640" stroke="#1f2d2a" stroke-width="1.5"/>
+      <path d="M-27 -41C-38 -42 -40 -58 -29 -66C-31 -80 -17 -90 -4 -87C8 -94 27 -85 27 -69C38 -62 35 -42 23 -41C11 -40 -14 -40 -27 -41Z" fill="#3b7d4e" stroke="none"/>
+      <path d="M-4 -87C8 -94 27 -85 27 -69C37 -62 34 -45 24 -42C15 -43 9 -50 7 -60C-3 -65 -6 -78 -4 -87Z" fill="#53995d" stroke="none"/>
+      <circle cx="14" cy="-70" r="11" fill="#6bb36d" opacity=".7" stroke="none"/>
+      <path d="M-20 -55Q-13 -59 -6 -55M-5 -73Q3 -77 10 -72" stroke="#255434" stroke-width="1.2"/>
+    </g>
+
+    <!-- Elevated Two-Story A-Frame Loft House -->
+    <g id="stilt-house">
+      <circle cx="0" cy="-34" r="24" fill="url(#gl)" stroke="none" class="glow"/>
+      <path d="M-19 -62L-26 -42H-14Z" fill="#5c3e1e" stroke="#2d1e12" stroke-width="1"/>
+      <path d="M-26 -42L-19 -62L-19 -54L-23 -42Z" fill="#232527" stroke="#181a1c" stroke-width="1"/>
+      <rect x="-13" y="-17" width="22" height="3" rx=".8" fill="#d4a562" stroke="#5c3e1e" stroke-width=".9"/>
+      <path d="M-11 -14V0M-3 -14V0M7 -14V0M-13 -22H-11V-17" stroke="#8f6132" stroke-width="1.4"/>
+      <rect x="-18" y="-49" width="3.5" height="49" rx="1" fill="#b8884a" stroke="#4f3518" stroke-width="1"/>
+      <rect x="14.5" y="-49" width="3.5" height="49" rx="1" fill="#b8884a" stroke="#4f3518" stroke-width="1"/>
+      <path d="M0 -49V-44" stroke="#3a2a20" stroke-width=".9"/>
+      <circle cx="0" cy="-42.5" r="2.2" class="bulb" fill="#fff4cc" stroke="#b37a1e" stroke-width=".7"/>
+
+      <rect x="-22" y="-51" width="44" height="3.5" rx=".8" fill="#a8793e" stroke="#4f3518" stroke-width="1"/>
+
+      <path d="M-21 -51L0 -100L21 -51Z" fill="#c99859" stroke="#5c3e1e" stroke-width="1.1"/>
+      <rect x="-7" y="-82" width="14" height="31" fill="#2b2119" class="win" stroke="#5c3e1e" stroke-width="1"/>
+      <g stroke="#222629" stroke-width="1.1">
+        <line x1="-5" y1="-73" x2="5" y2="-67" stroke-width="2.1"/>
+        <line x1="0" y1="-70" x2="-3" y2="-61"/>
+        <line x1="0" y1="-70" x2="3" y2="-61"/>
+      </g>
+
+      <rect x="-17" y="-63" width="34" height="12" fill="#d9b070" fill-opacity=".35" stroke="#7d5329" stroke-width="1.1"/>
+      <path d="M-13 -63V-51M-9 -63V-51M-5 -63V-51M-1 -63V-51M3 -63V-51M7 -63V-51M11 -63V-51M15 -63V-51" stroke="#b88446" stroke-width="1.1"/>
+      <rect x="-18" y="-64.5" width="36" height="2.4" rx=".6" fill="#cfa05f" stroke="#5c3e1e" stroke-width=".9"/>
+
+      <path d="M-26 -42L0 -102L26 -42" fill="none" stroke="#1e2022" stroke-width="3.6"/>
+      <path d="M-26 -42L0 -102L26 -42" fill="none" stroke="#404448" stroke-width="1.2"/>
+    </g>
+
+    <!-- Gray & Cream Dome Tent -->
+    <g id="dome-tent">
+      <path d="M-20 0Q-19 -23 0 -24Q19 -23 20 0Z" fill="#7d8285" stroke="#2c3033" stroke-width="1.2"/>
+      <path d="M3 -23.5Q17 -21 19.5 0H8Q10 -15 3 -23.5Z" fill="#63676a" stroke="none"/>
+      <path d="M-12 0Q-10 -18 -2 -18Q6 -18 8 0Z" fill="#e6e3dc" stroke="#364045" stroke-width="1"/>
+      <path d="M-7 -11Q-2 -15 3 -11L4 -7H-8Z" fill="#2c353a" stroke="#1e2529" stroke-width=".8"/>
+      <path d="M-2 -7V0" stroke="#364045" stroke-width=".9"/>
+      <path d="M-20 0H20" stroke="#2c3033" stroke-width="1.2"/>
+    </g>
+
+    <!-- Olive Camp Chair -->
+    <g id="camp-chair">
+      <path d="M-4.5 0L2.5 -7M3.5 0L-3.5 -7" stroke="#665845" stroke-width=".9"/>
+      <path d="M-5.5 -10.5Q0 -12 4.5 -10.5L3.5 -5Q0 -4 -4.5 -5Z" fill="#3f6134" stroke="#1e2d1a" stroke-width=".9"/>
+    </g>
+
+    <!-- River Duck -->
+    <g id="duck">
+      <path d="M-4 1.5Q0 2.8 4 1.5" stroke="#e4f7fa" stroke-width=".9" opacity=".8"/>
+      <path d="M-4 0Q-3 -3 1 -2.5Q4 -2 4 0.5Q1 2 -3.5 1Z" fill="#ffd644" stroke="#b57a14" stroke-width=".7"/>
+      <circle cx="-2" cy="-3.2" r="2" fill="#ffd644" stroke="#b57a14" stroke-width=".7"/>
+      <path d="M-3.8 -3.3L-5.6 -2.8L-3.8 -2.3Z" fill="#f57c00" stroke="none"/>
+      <circle cx="-2.6" cy="-3.5" r=".45" fill="#1f2d2a" stroke="none"/>
+    </g>
+
+    <!-- Foreground Grass Logs -->
+    <g id="log-fallen">
+      <path d="M-18 2Q0 5 18 2" stroke="#2e542a" stroke-width="2" opacity=".45"/>
+      <path d="M-16 -5H15Q19 -5 19 0Q19 4 15 4H-16Z" fill="#734b2e" stroke="#2d1e12" stroke-width="1.2"/>
+      <path d="M-10 -2H8M-4 1H12" stroke="#4f321d" stroke-width="1"/>
+      <ellipse cx="-16" cy="-0.5" rx="3.2" ry="4.5" fill="#e0bd89" stroke="#2d1e12" stroke-width="1.1"/>
+      <circle cx="-16" cy="-0.5" r="1.3" fill="none" stroke="#b58752" stroke-width=".8"/>
+    </g>
+    <g id="log-pile">
+      <path d="M-16 3Q0 6 16 3" stroke="#2e542a" stroke-width="2" opacity=".45"/>
+      <path d="M-13 -4H11Q14 -4 14 0Q14 3 11 3H-13Z" fill="#6b452a" stroke="#2d1e12" stroke-width="1.1"/>
+      <ellipse cx="-13" cy="-0.5" rx="2.6" ry="3.5" fill="#dfb984" stroke="#2d1e12" stroke-width="1"/>
+      <path d="M-4 -4H13Q16 -4 16 0Q16 3 13 3H-4Z" fill="#7c5233" stroke="#2d1e12" stroke-width="1.1"/>
+      <ellipse cx="-4" cy="-0.5" rx="2.6" ry="3.5" fill="#e6c493" stroke="#2d1e12" stroke-width="1"/>
+      <path d="M-9 -9H10Q13 -9 13 -5.5Q13 -2.5 10 -2.5H-9Z" fill="#744b2f" stroke="#2d1e12" stroke-width="1.1"/>
+      <ellipse cx="-9" cy="-5.8" rx="2.4" ry="3.2" fill="#e3bf8c" stroke="#2d1e12" stroke-width="1"/>
+    </g>
+
+    <!-- Wildflower Patches -->
+    <g id="flowers-a" stroke="none">
+      <path d="M-6 2Q-8 -3 -4 -2Q-2 -6 0 -2Q4 -5 4 0Q8 -2 6 2Z" fill="#2f6b3c"/>
+      <circle cx="-5" cy="-3" r="2.2" fill="#f4729e"/>
+      <circle cx="-5" cy="-3" r=".7" fill="#ffe066"/>
+      <circle cx="0" cy="-4.5" r="2" fill="#ffd54f"/>
+      <circle cx="0" cy="-4.5" r=".6" fill="#d97706"/>
+      <circle cx="4.5" cy="-2.2" r="2.1" fill="#fff8e1"/>
+      <circle cx="4.5" cy="-2.2" r=".7" fill="#fbbf24"/>
+    </g>
+    <g id="flowers-b" stroke="none">
+      <path d="M-7 2Q-7 -4 -2 -2Q1 -6 3 -1Q7 -4 7 2Z" fill="#3b7a47"/>
+      <circle cx="-4" cy="-2.5" r="2.1" fill="#ff8a65"/>
+      <circle cx="-4" cy="-2.5" r=".65" fill="#fff3b0"/>
+      <circle cx="1.5" cy="-4" r="2.3" fill="#ec4899"/>
+      <circle cx="1.5" cy="-4" r=".7" fill="#fef08a"/>
+      <circle cx="5" cy="-1.5" r="1.8" fill="#ffd54f"/>
+    </g>
+
+    <!-- Fence Tropical Flower Border -->
+    <g id="fence-flowers" stroke="none">
+      <path d="M-12 2Q-11 -6 -6 -3Q-4 -8 0 -3Q4 -8 7 -3Q11 -6 12 2Z" fill="#2f663a"/>
+      <path d="M-8 2Q-6 -4 -2 -1Q2 -5 6 2Z" fill="#7c2946" opacity=".85"/>
+      <circle cx="-8" cy="-3.5" r="2.3" fill="#f06292"/>
+      <circle cx="-8" cy="-3.5" r=".7" fill="#ffe066"/>
+      <circle cx="-2" cy="-5.2" r="2.1" fill="#ffd54f"/>
+      <circle cx="-2" cy="-5.2" r=".6" fill="#c2590a"/>
+      <circle cx="4" cy="-4" r="2.2" fill="#ff7043"/>
+      <circle cx="4" cy="-4" r=".7" fill="#fff3b0"/>
+      <circle cx="9" cy="-2.5" r="1.9" fill="#fff8e1"/>
+      <circle cx="9" cy="-2.5" r=".6" fill="#f59e0b"/>
+    </g>
+
+    <!-- Vertical Bamboo Fence Unit (24px wide, 16px tall so yard buildings & tent show clearly behind it) -->
+    <g id="bamboo-sec">
+      <g stroke="#6b4e29" stroke-width=".75">
+        <rect x="0" y="-15.5" width="4" height="15.5" rx="1" fill="#d9b474"/>
+        <rect x="4" y="-16.5" width="4" height="16.5" rx="1" fill="#c79e5b"/>
+        <rect x="8" y="-15" width="4" height="15" rx="1" fill="#e2c287"/>
+        <rect x="12" y="-16" width="4" height="16" rx="1" fill="#cfa664"/>
+        <rect x="16" y="-15.5" width="4" height="15.5" rx="1" fill="#dcba7c"/>
+        <rect x="20" y="-16.5" width="4" height="16.5" rx="1" fill="#c49a56"/>
+      </g>
+      <path d="M.5 -10h3M4.5 -6.5h3M8.5 -11.5h3M12.5 -7.5h3M16.5 -10.5h3M20.5 -6h3" stroke="#8c6735" stroke-width=".8"/>
+      <rect x="0" y="-13" width="24" height="2" fill="#b38849" stroke="#5c4221" stroke-width=".65"/>
+      <rect x="0" y="-4.8" width="24" height="2" fill="#a87e40" stroke="#5c4221" stroke-width=".65"/>
+    </g>
+
+    <!-- Ambient Chickens -->
+    <g id="chicken-w">
+      <path d="M-1.5 0V4L-3.5 4M1.5 0V4L-.5 4" stroke="#e88a25" stroke-width="1.2"/>
+      <g class="peck">
+        <path d="M-5 -2Q-6 -7 -2 -8Q1 -8 2 -5Q5 -6 7 -9Q8 -5 6 -1Q4 1 -2 1Q-5 1 -5 -2Z" fill="#fff7e6" stroke="#3a2a20" stroke-width="1.1"/>
+        <circle cx="-3.5" cy="-7" r="3.2" fill="#fff7e6" stroke="#3a2a20" stroke-width="1.1"/>
+        <path d="M-6.4 -7.2L-8.8 -6.3L-6.4 -5.4Z" fill="#f59322" stroke="#3a2a20" stroke-width=".8"/>
+        <path d="M-4.6 -10Q-4 -12 -2.8 -10.3Q-2 -11.8 -1.2 -9.8" fill="#d94234" stroke="#3a2a20" stroke-width=".7"/>
+        <circle cx="-4.6" cy="-7.4" r=".65" fill="#1f2d2a" stroke="none"/>
+        <path d="M-1 -3Q1.5 -3.5 3 -2Q1.5 -.5 -1 -3Z" fill="#f0e1c6" stroke="#8f7a5c" stroke-width=".8"/>
+      </g>
+    </g>
+    <g id="chicken-b">
+      <path d="M-1.5 0V4L-3.5 4M1.5 0V4L-.5 4" stroke="#e88a25" stroke-width="1.2"/>
+      <g class="peck2">
+        <path d="M-5 -2Q-6 -7 -2 -8Q1 -8 2 -5Q5 -6 7 -9Q8 -5 6 -1Q4 1 -2 1Q-5 1 -5 -2Z" fill="#df8e52" stroke="#3a2a20" stroke-width="1.1"/>
+        <circle cx="-3.5" cy="-7" r="3.2" fill="#df8e52" stroke="#3a2a20" stroke-width="1.1"/>
+        <path d="M-6.4 -7.2L-8.8 -6.3L-6.4 -5.4Z" fill="#f59322" stroke="#3a2a20" stroke-width=".8"/>
+        <path d="M-4.6 -10Q-4 -12 -2.8 -10.3Q-2 -11.8 -1.2 -9.8" fill="#d94234" stroke="#3a2a20" stroke-width=".7"/>
+        <circle cx="-4.6" cy="-7.4" r=".65" fill="#1f2d2a" stroke="none"/>
+        <path d="M-1 -3Q1.5 -3.5 3 -2Q1.5 -.5 -1 -3Z" fill="#c7753c" stroke="#78421e" stroke-width=".8"/>
+      </g>
+    </g>
+  </defs>
+
+  <g id="root" clip-path="url(#c)" fill="none" stroke="#1f2d2a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Sky & Sun -->
+    <rect x="40" y="40" width="400" height="260" fill="url(#sky)" stroke="none"/>
+    <circle cx="335" cy="140" r="40" fill="#fff3d6" opacity=".35" stroke="none"/>
+    <circle cx="335" cy="140" r="22" fill="#fff3d6" stroke="none"/>
+
+    <!-- Far Mountains, Hills & Background Trees -->
+    <g transform="translate(0 -18)">
+      <g id="far">
+        <path d="M-1000 292L-1000 187.2L-975 189.9L-950 192.0L-925 191.5L-900 186.7L-875 176.6L-850 161.9L-825 144.4L-800 127.3L-775 113.4L-750 104.9L-725 102.5L-700 105.5L-675 112.6L-650 122.5L-625 134.0L-600 146.4L-575 159.0L-550 170.8L-525 180.5L-500 186.7L-475 188.6L-450 186.4L-425 181.6L-400 176.8L-375 174.7L-350 176.9L-325 184.1L-300 195.0L-275 207.4L-250 219.1L-225 228.0L-200 233.2L-175 234.4L-150 231.8L-125 225.6L-100 215.6L-75 202.1L-50 185.6L-25 167.8L0 151.0L25 137.8L50 130.1L75 128.7L100 132.4L125 139.0L150 145.9L175 150.6L200 152.2L225 150.6L250 146.8L275 142.0L300 137.1L325 132.7L350 129.2L375 127.3L400 128.2L425 133.1L450 143.1L475 158.1L500 176.7L525 196.4L550 213.9L575 226.6L600 232.9L625 233.0L650 228.3L675 220.8L700 212.3L725 204.3L750 197.1L775 191.0L800 186.4V292Z" fill="#9cc3cb" stroke="#6e9aa3" stroke-width="1.2"/>
+      </g>
+      <g id="nm">
+        <path d="M-1000 292L-1000 190.4L-975 186.3L-950 182.8L-925 180.1L-900 178.4L-875 177.6L-850 178.5L-825 181.9L-800 188.8L-775 199.6L-750 213.6L-725 228.7L-700 242.5L-675 252.6L-650 257.6L-625 257.5L-600 253.8L-575 248.2L-550 242.3L-525 237.2L-500 233.0L-475 229.5L-450 226.5L-425 224.3L-400 223.3L-375 224.0L-350 226.1L-325 228.5L-300 229.4L-275 226.9L-250 220.0L-225 209.0L-200 195.6L-175 182.1L-150 171.0L-125 163.7L-100 160.8L-75 161.7L-50 165.3L-25 170.7L0 177.6L25 185.9L50 195.2L75 204.9L100 213.6L125 220.0L150 222.7L175 221.8L200 218.4L225 214.6L250 212.7L275 214.3L300 219.7L325 227.9L350 237.3L375 245.9L400 252.6L425 256.8L450 258.8L475 258.5L500 255.9L525 250.4L550 241.7L575 229.9L600 216.1L625 202.3L650 190.8L675 183.6L700 181.3L725 183.1L750 187.3L775 191.7L800 194.5V292Z" fill="#6fa592" stroke="#4d8573" stroke-width="1.2"/>
+      </g>
+      <g id="nh">
+        <path d="M-1000 292L-1000 246.3L-975 247.5L-950 251.8L-925 258.4L-900 265.7L-875 272.2L-850 276.7L-825 279.0L-800 279.6L-775 279.0L-750 277.3L-725 274.2L-700 269.1L-675 261.6L-650 252.2L-625 242.3L-600 233.6L-575 228.0L-550 226.1L-525 227.6L-500 230.8L-475 234.1L-450 235.8L-425 235.4L-400 233.4L-375 230.7L-350 228.2L-325 226.5L-300 225.3L-275 224.1L-250 222.9L-225 222.2L-200 223.0L-175 226.5L-150 233.3L-125 243.1L-100 254.4L-75 264.9L-50 272.8L-25 276.9L0 277.4L25 275.5L50 272.4L75 269.5L100 267.2L125 265.0L150 262.7L175 260.0L200 257.3L225 255.6L250 255.5L275 257.1L300 259.5L325 261.2L350 260.4L375 256.0L400 248.3L425 238.6L450 228.7L475 220.7L500 215.4L525 213.0L550 212.9L575 214.1L600 216.3L625 219.5L650 224.1L675 230.2L700 237.5L725 244.8L750 250.4L775 253.2L800 253.0V292Z" fill="#4c8a6a" stroke="#356b50" stroke-width="1.2"/>
+      </g>
+      <g id="bk">
+        <use href="#leaf-bk" transform="translate(-700 291) scale(.95)"/>
+        <use href="#leaf-bk" transform="translate(-622 291) scale(1.02)"/>
+        <use href="#pine-bk" transform="translate(-555 291) scale(.92)"/>
+        <use href="#pine-bk" transform="translate(-478 291) scale(1.06)"/>
+        <use href="#leaf-bk" transform="translate(-403 291) scale(.96)"/>
+        <use href="#leaf-bk" transform="translate(-359 291) scale(.88)"/>
+        <use href="#pine-bk" transform="translate(-279 291) scale(1.12)"/>
+        <use href="#pine-bk" transform="translate(-230 291) scale(1.0)"/>
+        <use href="#pine-bk" transform="translate(-186 291) scale(1.08)"/>
+        <use href="#pine-bk" transform="translate(-114 291) scale(.85)"/>
+        <use href="#pine-bk" transform="translate(-47 291) scale(.78)"/>
+        <use href="#leaf-bk" transform="translate(20 291) scale(1.14)"/>
+        <use href="#pine-bk" transform="translate(61 291) scale(.88)"/>
+        <use href="#pine-bk" transform="translate(107 291) scale(1.06)"/>
+        <use href="#pine-bk" transform="translate(183 291) scale(1.04)"/>
+        <use href="#pine-bk" transform="translate(263 291) scale(1.12)"/>
+        <use href="#pine-bk" transform="translate(339 291) scale(.96)"/>
+        <use href="#pine-bk" transform="translate(418 291) scale(.88)"/>
+        <use href="#pine-bk" transform="translate(495 291) scale(1.04)"/>
+        <use href="#leaf-bk" transform="translate(574 291) scale(1.05)"/>
+        <use href="#pine-bk" transform="translate(645 291) scale(1.12)"/>
+        <use href="#pine-bk" transform="translate(686 291) scale(.95)"/>
+        <use href="#leaf-bk" transform="translate(748 291) scale(1.1)"/>
+      </g>
+    </g>
+
+    <!-- Background River & Ducks -->
+    <rect x="40" y="272" width="400" height="4" fill="#467d54" stroke="none"/>
+    <rect x="40" y="275" width="400" height="22" fill="url(#riv)" stroke="none"/>
+    <g stroke="none" fill="#ffe7ab" opacity=".42">
+      <ellipse cx="335" cy="279" rx="22" ry="1.8"/>
+      <ellipse cx="331" cy="284" rx="28" ry="2.1"/>
+      <ellipse cx="338" cy="289" rx="18" ry="1.7"/>
+      <ellipse cx="333" cy="293" rx="12" ry="1.3"/>
+    </g>
+    <g class="rip1" stroke="#d9f3f6" stroke-width="1.2" opacity=".65">
+      <path d="M55 279h26M118 282h34M196 278h22M262 284h28M376 280h32M85 289h30M165 291h24M240 288h36M305 281h18M410 287h28"/>
+    </g>
+    <g class="rip2" stroke="#eef9fa" stroke-width="1" opacity=".45">
+      <path d="M72 285h18M148 279h20M215 285h32M288 291h24M358 286h26M422 279h20"/>
+    </g>
+    <g class="duck1">
+      <use href="#duck" transform="translate(115 283)"/>
+      <use href="#duck" transform="translate(126 284.5) scale(.65)"/>
+      <use href="#duck" transform="translate(133 283.5) scale(.65)"/>
+      <use href="#duck" transform="translate(362 286) scale(-.95 .95)"/>
+    </g>
+    <g class="duck2">
+      <use href="#duck" transform="translate(226 288) scale(.9)"/>
+      <use href="#duck" transform="translate(240 284) scale(-.8 .8)"/>
+      <use href="#duck" transform="translate(76 289) scale(-.75 .75)"/>
+    </g>
+    <path d="M40 275H440" stroke="#356b50" stroke-width="1"/>
+
+    <!-- Ground & Near Riverbank -->
+    <rect x="40" y="295" width="400" height="147" fill="url(#grd)" stroke="none"/>
+    <path d="M40 295H440" stroke="#538547" stroke-width="1.5"/>
+
+    <!-- Midground Trees & Riverbank Reeds -->
+    <g id="mid">
+      <use href="#leaf-mid" transform="translate(-1000 295) scale(1.05)"/>
+      <use href="#leaf-mid" transform="translate(-925 295) scale(1.08)"/>
+      <use href="#pine-mid" transform="translate(-863 295) scale(1.02)"/>
+      <use href="#leaf-mid" transform="translate(-777 295) scale(1.18)"/>
+      <use href="#pine-mid" transform="translate(-699 295) scale(1.16)"/>
+      <use href="#leaf-mid" transform="translate(-616 295) scale(1.04)"/>
+      <use href="#pine-mid" transform="translate(-531 295) scale(.98)"/>
+      <use href="#pine-mid" transform="translate(-469 295) scale(1.08)"/>
+      <use href="#pine-mid" transform="translate(-414 295) scale(1.14)"/>
+      <use href="#leaf-mid" transform="translate(-344 295) scale(1.02)"/>
+      <use href="#leaf-mid" transform="translate(-259 295) scale(.96)"/>
+      <use href="#leaf-mid" transform="translate(-203 295) scale(1.18)"/>
+      <use href="#leaf-mid" transform="translate(-147 295) scale(.86)"/>
+      <use href="#pine-mid" transform="translate(-64 295) scale(1.06)"/>
+      <use href="#pine-mid" transform="translate(31 295) scale(1.15)"/>
+      <use href="#pine-mid" transform="translate(110 295) scale(1.1)"/>
+      <use href="#leaf-mid" transform="translate(206 295) scale(.94)"/>
+      <use href="#leaf-mid" transform="translate(264 295) scale(.9)"/>
+      <use href="#leaf-mid" transform="translate(324 295) scale(.88)"/>
+      <use href="#leaf-mid" transform="translate(413 295) scale(.96)"/>
+      <use href="#pine-mid" transform="translate(493 295) scale(1.06)"/>
+      <use href="#pine-mid" transform="translate(548 295) scale(.92)"/>
+      <use href="#leaf-mid" transform="translate(616 295) scale(1.18)"/>
+      <use href="#pine-mid" transform="translate(679 295) scale(.96)"/>
+      <use href="#pine-mid" transform="translate(770 295) scale(1.16)"/>
+
+      <g fill="#8c948e" stroke="#4d5750" stroke-width="1">
+        <ellipse cx="-890" cy="296" rx="6" ry="2.5"/>
+        <ellipse cx="-812" cy="295.5" rx="4.5" ry="2"/>
+        <ellipse cx="-655" cy="296" rx="7" ry="2.5"/>
+        <ellipse cx="-440" cy="296" rx="5.5" ry="2.2"/>
+        <ellipse cx="-290" cy="295.5" rx="6" ry="2.4"/>
+        <ellipse cx="-95" cy="296" rx="5" ry="2"/>
+        <ellipse cx="75" cy="296" rx="6" ry="2.4"/>
+        <ellipse cx="235" cy="295.5" rx="5" ry="2"/>
+        <ellipse cx="368" cy="296" rx="6.5" ry="2.4"/>
+      </g>
+      <path d="M-950 296l-2 -8M-950 296l2 -9M-740 296l-2 -7M-740 296l2 -8M-570 296l-1.5 -8M-570 296l2 -7M-375 296l-2 -8M-375 296l1.5 -7M-170 296l-2 -8M-170 296l2 -7M-25 296l-1.5 -8M-25 296l2 -7M150 296l-2 -8M150 296l2 -7M290 296l-2 -7M290 296l1.5 -9M445 296l-2 -8M445 296l2 -7" stroke="#3b6e44" stroke-width="1.2"/>
+    </g>
+
+    <!-- Dirt Trail -->
+    <path d="M40 298H440V336H40Z" fill="#d6b88c" stroke="none"/>
+    <path d="M40 298H440M40 336H440" stroke="#a98456" stroke-width="1.2"/>
+
+    <!-- Foreground Trees, Campsite, Logs, Flowers & Ambient Chickens -->
+    <g id="near">
+      <use href="#pine-near" transform="translate(-1700 298) scale(1.02)"/>
+      <use href="#pine-near" transform="translate(-1618 298) scale(.94)"/>
+      <use href="#leaf-near" transform="translate(-1190 298) scale(.96)"/>
+      <use href="#pine-near" transform="translate(-1118 298) scale(1.08)"/>
+      <use href="#leaf-near" transform="translate(-1019 298) scale(1.02)"/>
+      <use href="#pine-near" transform="translate(-891 298) scale(1.1)"/>
+      <use href="#leaf-near" transform="translate(-747 298) scale(1.14)"/>
+      <use href="#leaf-near" transform="translate(-612 298) scale(.94)"/>
+      <use href="#leaf-near" transform="translate(-475 298) scale(1.0)"/>
+      <use href="#pine-near" transform="translate(-389 298) scale(.94)"/>
+      <use href="#pine-near" transform="translate(-244 298) scale(1.02)"/>
+      <use href="#pine-near" transform="translate(-132 298) scale(.82)"/>
+      <use href="#pine-near" transform="translate(-47 298) scale(.88)"/>
+      <use href="#leaf-near" transform="translate(70 298) scale(.94)"/>
+      <use href="#leaf-near" transform="translate(175 298) scale(.92)"/>
+      <use href="#leaf-near" transform="translate(295 298) scale(1.16)"/>
+      <use href="#pine-near" transform="translate(434 298) scale(1.12)"/>
+      <use href="#pine-near" transform="translate(569 298) scale(.84)"/>
+      <use href="#pine-near" transform="translate(670 298) scale(.98)"/>
+      <use href="#leaf-near" transform="translate(788 298) scale(1.0)"/>
+
+      <!-- Camping Site Entrance, Houses, Dome Tent & Continuous Front Bamboo Fence -->
+      <g transform="translate(-1430 0)" stroke="#3a2a20">
+        <!-- Grassy Riverside Camp Yard Terrace (keeps river visible behind y=275..287) -->
+        <path d="M-156 287Q-40 286 196 287Q218 288 228 298H-156Z" fill="#6b994e" stroke="#486e35" stroke-width="1"/>
+
+        <!-- Canoe Resting at Riverbank Edge -->
+        <g transform="translate(208 285)">
+          <path d="M-24 -2Q0 6 24 -2Q17 8 0 8Q-17 8 -24 -2Z" fill="#b84b32" stroke-width="1.2"/>
+          <path d="M-22 -2Q0 -5 22 -2" stroke="#d9b282" stroke-width="1.3"/>
+          <path d="M-10 0V3M10 0V3" stroke="#6b442a" stroke-width="1.1"/>
+        </g>
+
+        <!-- First A-Frame Sawali Camp House (left) -->
+        <g transform="translate(0 -4)">
+          <path d="M-86 215L-114 218L-136 286L-118 286Z" fill="#232527" stroke="#181a1c" stroke-width="1.2"/>
+          <path d="M-112 224L-131 283M-104 222L-124 284M-96 220L-119 285" stroke="#36393d" stroke-width=".9"/>
+
+          <rect x="-118" y="290" width="7" height="6" rx="1" fill="#9ea4a6" stroke="#4c5254" stroke-width="1"/>
+          <rect x="-61" y="290" width="7" height="6" rx="1" fill="#9ea4a6" stroke="#4c5254" stroke-width="1"/>
+
+          <path d="M-118 286L-86 215L-54 286Z" fill="#7d532d" stroke="#2d1e12" stroke-width="1.2"/>
+          <path d="M-86 215L-108 268M-86 215L-98 258M-86 215L-74 258M-86 215L-64 268M-106 254H-66M-112 270H-60" stroke="#4f331a" stroke-width="1"/>
+
+          <path d="M-110 286L-86 232L-62 286Z" fill="#d6a566" stroke="#6b4823" stroke-width="1.1"/>
+          <g stroke="#9c6c34" stroke-width=".7" opacity=".8">
+            <path d="M-94 250L-86 242L-78 250L-86 258Z"/>
+            <path d="M-101 266L-93 258L-85 266L-93 274Z"/>
+            <path d="M-87 266L-79 258L-71 266L-79 274Z"/>
+            <path d="M-106 278L-98 270M-74 270L-66 278"/>
+          </g>
+
+          <path d="M-93 286V254H-79V286Z" class="win" fill="#2b2119" stroke="#52371d" stroke-width="1.1"/>
+
+          <rect x="-118" y="286" width="64" height="4.5" fill="#d4aa72" stroke="#5c3e1e" stroke-width="1"/>
+          <rect x="-117" y="272" width="22" height="14" fill="#d6a768" fill-opacity=".28" stroke="#855b2c" stroke-width="1.3"/>
+          <path d="M-117 272L-106 286M-106 272L-117 286M-106 272L-95 286M-95 272L-106 286" stroke="#c99655" stroke-width="1.2"/>
+          <rect x="-77" y="272" width="22" height="14" fill="#d6a768" fill-opacity=".28" stroke="#855b2c" stroke-width="1.3"/>
+          <path d="M-77 272L-66 286M-66 272L-77 286M-66 272L-55 286M-55 272L-66 286" stroke="#c99655" stroke-width="1.2"/>
+
+          <path d="M-121 288L-86 213L-51 288" fill="none" stroke="#1e2022" stroke-width="3.6"/>
+          <path d="M-121 288L-86 213L-51 288" fill="none" stroke="#3d4145" stroke-width="1.2"/>
+        </g>
+
+        <!-- Elevated Stilt A-Frame Houses (inside right yard) -->
+        <use href="#stilt-house" transform="translate(70 291)"/>
+        <use href="#stilt-house" transform="translate(142 291) scale(.88)"/>
+
+        <!-- Campfire Between Stilt House & Tent -->
+        <g transform="translate(0 -5)">
+          <path d="M98 295L112 291M98 291L112 295" stroke="#5c3d28" stroke-width="2.4"/>
+          <g transform="translate(105 292)">
+            <g class="flame" stroke="none">
+              <path d="M-5 0Q-4 -10 0 -16Q5 -9 5 0Z" fill="#ff7b29"/>
+              <path d="M-2.5 0Q-1 -7 0 -11Q2 -6 2.5 0Z" fill="#ffd166"/>
+            </g>
+          </g>
+          <g fill="#7e8589" stroke="#3f4548" stroke-width="1">
+            <circle cx="98" cy="296" r="2.2"/>
+            <circle cx="103" cy="297" r="2.3"/>
+            <circle cx="108" cy="297" r="2.2"/>
+            <circle cx="112" cy="296" r="2.1"/>
+          </g>
+          <path class="drift" style="--dx:16px;--dy:-52px;animation-duration:3.4s;animation-delay:-3.1s" d="M105 274h.1" stroke="#f4f1ea" stroke-width="3"/>
+          <path class="drift" style="--dx:19px;--dy:-48px;animation-duration:3.9s;animation-delay:-2.1s" d="M105 274h.1" stroke="#f4f1ea" stroke-width="2.8"/>
+          <path class="drift" style="--dx:14px;--dy:-55px;animation-duration:4.3s;animation-delay:-1.2s" d="M105 274h.1" stroke="#f4f1ea" stroke-width="2.6"/>
+          <path class="drift" style="--dx:17px;--dy:-45px;animation-duration:3.6s;animation-delay:-.5s" d="M105 274h.1" stroke="#f4f1ea" stroke-width="2.8"/>
+        </g>
+
+        <!-- Olive Camp Chairs & Gray/Cream Dome Tent -->
+        <use href="#camp-chair" transform="translate(122 290) scale(1.22)"/>
+        <use href="#camp-chair" transform="translate(135 290) scale(1.22)"/>
+        <use href="#dome-tent" transform="translate(168 292) scale(1.18)"/>
+
+        <!-- String Lights Across the Stilt Houses -->
+        <path d="M34 197Q52 202 70 189Q106 207 142 202Q172 197 198 186" stroke="#2d2620" stroke-width=".75"/>
+        <g class="bulb" stroke="none">
+          <circle cx="43" cy="198" r="1.4"/>
+          <circle cx="54" cy="197" r="1.4"/>
+          <circle cx="64" cy="193" r="1.4"/>
+          <circle cx="80" cy="194" r="1.4"/>
+          <circle cx="92" cy="199" r="1.5"/>
+          <circle cx="105" cy="202" r="1.5"/>
+          <circle cx="118" cy="203" r="1.5"/>
+          <circle cx="131" cy="203" r="1.4"/>
+          <circle cx="155" cy="199" r="1.4"/>
+          <circle cx="169" cy="196" r="1.4"/>
+          <circle cx="183" cy="191" r="1.4"/>
+        </g>
+
+        <!-- Continuous Bamboo Fence Across BOTH Left & Right Camp Front -->
+        <use href="#bamboo-sec" transform="translate(-154 298)"/>
+        <use href="#bamboo-sec" transform="translate(-130 298)"/>
+        <use href="#bamboo-sec" transform="translate(-106 298)"/>
+        <use href="#bamboo-sec" transform="translate(-82 298)"/>
+        <use href="#bamboo-sec" transform="translate(-58 298)"/>
+        <use href="#bamboo-sec" transform="translate(34 298)"/>
+        <use href="#bamboo-sec" transform="translate(58 298)"/>
+        <use href="#bamboo-sec" transform="translate(82 298)"/>
+        <use href="#bamboo-sec" transform="translate(106 298)"/>
+        <use href="#bamboo-sec" transform="translate(130 298)"/>
+        <use href="#bamboo-sec" transform="translate(154 298)"/>
+        <use href="#bamboo-sec" transform="translate(178 298)"/>
+        <use href="#bamboo-sec" transform="translate(202 298)"/>
+
+        <!-- Tropical Flowers Along the Entire Front Bamboo Fence Base -->
+        <use href="#fence-flowers" transform="translate(-128 298)"/>
+        <use href="#fence-flowers" transform="translate(-101 298) scale(-.95 .95)"/>
+        <use href="#fence-flowers" transform="translate(-73 298)"/>
+        <use href="#fence-flowers" transform="translate(-45 298) scale(-.9 .9)"/>
+        <use href="#fence-flowers" transform="translate(46 298)"/>
+        <use href="#fence-flowers" transform="translate(76 298) scale(-.95 .95)"/>
+        <use href="#fence-flowers" transform="translate(108 298)"/>
+        <use href="#fence-flowers" transform="translate(142 298) scale(-.95 .95)"/>
+        <use href="#fence-flowers" transform="translate(176 298)"/>
+        <use href="#fence-flowers" transform="translate(210 298) scale(-.9 .9)"/>
+
+        <!-- Warm Entrance Glow -->
+        <circle cx="0" cy="252" r="72" fill="url(#gl)" stroke="none" class="glow"/>
+        <circle cx="38" cy="230" r="22" fill="url(#gl)" stroke="none" class="glow"/>
+
+        <!-- Campsite Timber Archway -->
+        <rect x="-34" y="196" width="9" height="104" rx="2" fill="#7a4e2d" stroke-width="1.4"/>
+        <rect x="25" y="196" width="9" height="104" rx="2" fill="#7a4e2d" stroke-width="1.4"/>
+        <path d="M-25 214L-14 202M25 214L14 202" stroke="#5b3a24" stroke-width="3"/>
+        <path d="M-45 198L0 176L45 198V204L0 183L-45 204Z" fill="#6b4226" stroke-width="1.4"/>
+        <rect x="-40" y="194" width="80" height="9" rx="2" fill="#8a5a34" stroke-width="1.4"/>
+
+        <!-- Hanging Wooden "CAMP" Sign -->
+        <path d="M-16 203V208M16 203V208" stroke="#3a2a20" stroke-width="1.2"/>
+        <rect x="-24" y="208" width="48" height="18" rx="3" fill="#cf9357" stroke-width="1.3"/>
+        <text x="0" y="220.5" text-anchor="middle" fill="#3a2414" stroke="none" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="9.5" letter-spacing="1.2">CAMP</text>
+
+        <!-- Hanging Entrance Lantern -->
+        <path d="M34 206H40V214" stroke="#3a2a20" stroke-width="1.3"/>
+        <path d="M34 214H42L44 226H32Z" fill="#ffd27a" stroke-width="1.2"/>
+        <path d="M35 214Q38 210 41 214" stroke="#3a2a20" stroke-width="1.2"/>
+
+        <!-- Swinging Vertical Bamboo Gate -->
+        <g class="leaf">
+          <rect x="-25" y="263" width="50" height="34" fill="none" stroke="none"/>
+          <g stroke="#6b4e29" stroke-width=".8">
+            <rect x="-23" y="266" width="4.5" height="31" rx="1" fill="#d9b474"/>
+            <rect x="-17.5" y="267" width="4.5" height="30" rx="1" fill="#c79e5b"/>
+            <rect x="-12" y="265.5" width="4.5" height="31.5" rx="1" fill="#e2c287"/>
+            <rect x="-6.5" y="266.5" width="4.5" height="30.5" rx="1" fill="#cfa664"/>
+            <rect x="-1" y="266" width="4.5" height="31" rx="1" fill="#dcba7c"/>
+            <rect x="4.5" y="267" width="4.5" height="30" rx="1" fill="#c49a56"/>
+            <rect x="10" y="265.5" width="4.5" height="31.5" rx="1" fill="#e0bf84"/>
+            <rect x="15.5" y="266.5" width="4.5" height="30.5" rx="1" fill="#cfa664"/>
+            <rect x="21" y="266" width="4" height="31" rx="1" fill="#d9b474"/>
+          </g>
+          <rect x="-25" y="270" width="50" height="3" rx="1" fill="#a87e40" stroke="#4f3618" stroke-width=".9"/>
+          <rect x="-25" y="287" width="50" height="3" rx="1" fill="#a87e40" stroke="#4f3618" stroke-width=".9"/>
+        </g>
+
+        <g fill="#848b8e" stroke="#3f4548" stroke-width="1">
+          <ellipse cx="-30" cy="300" rx="7" ry="2.6"/>
+          <ellipse cx="30" cy="300" rx="7" ry="2.6"/>
+        </g>
+      </g>
+
+      <!-- Logs on the Front Grass -->
+      <use href="#log-fallen" transform="translate(-1495 376)"/>
+      <use href="#log-pile" transform="translate(-1280 364)"/>
+      <use href="#log-fallen" transform="translate(-965 370) scale(1.05)"/>
+      <use href="#log-pile" transform="translate(-635 384)"/>
+      <use href="#log-fallen" transform="translate(-310 362) scale(-.95 .95)"/>
+      <use href="#log-pile" transform="translate(-45 378)"/>
+      <use href="#log-fallen" transform="translate(205 366)"/>
+
+      <!-- Wildflowers Scattered on the Foreground Grass -->
+      <use href="#flowers-a" transform="translate(-1535 352) scale(1.1)"/>
+      <use href="#flowers-b" transform="translate(-1435 388) scale(1.15)"/>
+      <use href="#flowers-a" transform="translate(-1345 378)"/>
+      <use href="#flowers-b" transform="translate(-1255 344) scale(1.05)"/>
+      <use href="#flowers-a" transform="translate(-1190 385) scale(1.1)"/>
+      <use href="#flowers-b" transform="translate(-1085 348)"/>
+      <use href="#flowers-a" transform="translate(-940 344) scale(1.1)"/>
+      <use href="#flowers-b" transform="translate(-835 380)"/>
+      <use href="#flowers-a" transform="translate(-765 346)"/>
+      <use href="#flowers-b" transform="translate(-665 352) scale(1.1)"/>
+      <use href="#flowers-a" transform="translate(-545 375)"/>
+      <use href="#flowers-b" transform="translate(-460 346)"/>
+      <use href="#flowers-a" transform="translate(-340 386) scale(1.1)"/>
+      <use href="#flowers-b" transform="translate(-225 348)"/>
+      <use href="#flowers-a" transform="translate(-105 382)"/>
+      <use href="#flowers-b" transform="translate(-15 345) scale(1.1)"/>
+      <use href="#flowers-a" transform="translate(75 386)"/>
+      <use href="#flowers-b" transform="translate(165 346)"/>
+      <use href="#flowers-a" transform="translate(245 384)"/>
+
+      <!-- Ambient Chickens Walking Around on the Grass -->
+      <g class="roam1"><use href="#chicken-w" transform="translate(-1465 358)"/></g>
+      <g class="roam2"><use href="#chicken-b" transform="translate(-1310 384) scale(-1 1)"/></g>
+      <g class="roam2"><use href="#chicken-w" transform="translate(-1040 356) scale(-1 1)"/></g>
+      <g class="roam1"><use href="#chicken-b" transform="translate(-710 374)"/></g>
+      <g class="roam2"><use href="#chicken-w" transform="translate(-420 382) scale(-1 1)"/></g>
+      <g class="roam1"><use href="#chicken-b" transform="translate(-160 358)"/></g>
+      <g class="roam1"><use href="#chicken-w" transform="translate(115 368)"/></g>
+      <g class="roam2"><use href="#chicken-b" transform="translate(275 378) scale(-1 1)"/></g>
+
+      <!-- Path Pebbles & Grass Tufts -->
+      <path d="M-1651 317h5M596 319h4M-1539 315h6M-532 318h3M-801 325h5M-1229 307h9M473 313h5M-780 327h8M681 326h7M-1408 328h4M148 312h3M-55 309h8M-1248 321h6M-1581 310h5M237 324h9M-1286 308h5M-899 308h8M-1686 317h4M-916 310h6M648 323h6M775 309h4M-110 324h7M-432 322h5M671 323h8M-350 328h6M678 314h9M-906 316h6M-325 326h8M-1246 322h6M-689 305h8M772 322h6M-1493 311h5M-1484 313h5M-667 304h4M679 318h4M-577 312h6M-1257 323h9M-129 329h8M-357 317h7M-782 304h6M342 321h3M366 303h6M-1257 310h4M-162 322h8M-435 304h3M-1487 306h4M-960 306h8M-801 315h8M-1249 316h3M-488 328h6M-944 320h6M-455 320h7M526 329h9M326 321h8M-1215 308h8M-611 303h7M-1365 310h9M-1226 325h5M285 313h6M9 322h4M-22 307h4M246 306h5M-1415 318h4M-797 329h6M-448 303h5M-1435 319h4M-1258 306h7M-69 310h5M-1009 317h6M-1368 306h7M-1000 321h4M-1455 304h8M-358 303h5M-121 308h8M-1688 317h6M-1229 330h6M-1373 323h3M5 325h7M-1642 304h8M417 310h9M334 305h8M-1666 311h4M-1175 316h3M714 308h7M-821 328h6M-460 323h6M-573 307h8M-129 315h9M-539 323h4M-801 320h5" stroke="#a98456" stroke-width="1.4"/>
+      <path d="M-1700 296l-3 -7M-1700 296l1 -9M-1700 296l4 -6M-1669 294l-3 -7M-1669 294l1 -9M-1669 294l4 -6M-1635 294l-3 -7M-1635 294l1 -9M-1635 294l4 -6M-1606 361l-3 -7M-1606 361l1 -9M-1606 361l4 -6M-1591 386l-3 -7M-1591 386l1 -9M-1591 386l4 -6M-1561 294l-3 -7M-1561 294l1 -9M-1561 294l4 -6M-1542 353l-3 -7M-1542 353l1 -9M-1542 353l4 -6M-1522 401l-3 -7M-1522 401l1 -9M-1522 401l4 -6M-1505 381l-3 -7M-1505 381l1 -9M-1505 381l4 -6M-1477 399l-3 -7M-1477 399l1 -9M-1477 399l4 -6M-1449 296l-3 -7M-1449 296l1 -9M-1449 296l4 -6M-1418 386l-3 -7M-1418 386l1 -9M-1418 386l4 -6M-1397 345l-3 -7M-1397 345l1 -9M-1397 345l4 -6M-1365 363l-3 -7M-1365 363l1 -9M-1365 363l4 -6M-1345 295l-3 -7M-1345 295l1 -9M-1345 295l4 -6M-1313 425l-3 -7M-1313 425l1 -9M-1313 425l4 -6M-1280 348l-3 -7M-1280 348l1 -9M-1280 348l4 -6M-1255 357l-3 -7M-1255 357l1 -9M-1255 357l4 -6M-1221 357l-3 -7M-1221 357l1 -9M-1221 357l4 -6M-1198 293l-3 -7M-1198 293l1 -9M-1198 293l4 -6M-1173 342l-3 -7M-1173 342l1 -9M-1173 342l4 -6M-1144 367l-3 -7M-1144 367l1 -9M-1144 367l4 -6M-1122 294l-3 -7M-1122 294l1 -9M-1122 294l4 -6M-1100 366l-3 -7M-1100 366l1 -9M-1100 366l4 -6M-1082 402l-3 -7M-1082 402l1 -9M-1082 402l4 -6M-1059 342l-3 -7M-1059 342l1 -9M-1059 342l4 -6M-1024 363l-3 -7M-1024 363l1 -9M-1024 363l4 -6M-988 295l-3 -7M-988 295l1 -9M-988 295l4 -6M-973 295l-3 -7M-973 295l1 -9M-973 295l4 -6M-958 415l-3 -7M-958 415l1 -9M-958 415l4 -6M-932 429l-3 -7M-932 429l1 -9M-932 429l4 -6M-912 402l-3 -7M-912 402l1 -9M-912 402l4 -6M-873 293l-3 -7M-873 293l1 -9M-873 293l4 -6M-858 399l-3 -7M-858 399l1 -9M-858 399l4 -6M-819 399l-3 -7M-819 399l1 -9M-819 399l4 -6M-788 421l-3 -7M-788 421l1 -9M-788 421l4 -6M-765 411l-3 -7M-765 411l1 -9M-765 411l4 -6M-737 343l-3 -7M-737 343l1 -9M-737 343l4 -6M-707 414l-3 -7M-707 414l1 -9M-707 414l4 -6M-673 397l-3 -7M-673 397l1 -9M-673 397l4 -6M-634 295l-3 -7M-634 295l1 -9M-634 295l4 -6M-610 430l-3 -7M-610 430l1 -9M-610 430l4 -6M-595 393l-3 -7M-595 393l1 -9M-595 393l4 -6M-555 357l-3 -7M-555 357l1 -9M-555 357l4 -6M-540 371l-3 -7M-540 371l1 -9M-540 371l4 -6M-517 419l-3 -7M-517 419l1 -9M-517 419l4 -6M-477 294l-3 -7M-477 294l1 -9M-477 294l4 -6M-445 381l-3 -7M-445 381l1 -9M-445 381l4 -6M-418 410l-3 -7M-418 410l1 -9M-418 410l4 -6M-398 295l-3 -7M-398 295l1 -9M-398 295l4 -6M-368 349l-3 -7M-368 349l1 -9M-368 349l4 -6M-333 294l-3 -7M-333 294l1 -9M-333 294l4 -6M-302 296l-3 -7M-302 296l1 -9M-302 296l4 -6M-284 344l-3 -7M-284 344l1 -9M-284 344l4 -6M-252 402l-3 -7M-252 402l1 -9M-252 402l4 -6M-234 363l-3 -7M-234 363l1 -9M-234 363l4 -6M-208 425l-3 -7M-208 425l1 -9M-208 425l4 -6M-190 293l-3 -7M-190 293l1 -9M-190 293l4 -6M-171 346l-3 -7M-171 346l1 -9M-171 346l4 -6M-135 294l-3 -7M-135 294l1 -9M-135 294l4 -6M-103 428l-3 -7M-103 428l1 -9M-103 428l4 -6M-76 419l-3 -7M-76 419l1 -9M-76 419l4 -6M-55 294l-3 -7M-55 294l1 -9M-55 294l4 -6M-30 295l-3 -7M-30 295l1 -9M-30 295l4 -6M-11 429l-3 -7M-11 429l1 -9M-11 429l4 -6M13 398l-3 -7M13 398l1 -9M13 398l4 -6M46 373l-3 -7M46 373l1 -9M46 373l4 -6M64 368l-3 -7M64 368l1 -9M64 368l4 -6M99 408l-3 -7M99 408l1 -9M99 408l4 -6M117 295l-3 -7M117 295l1 -9M117 295l4 -6M140 357l-3 -7M140 357l1 -9M140 357l4 -6M160 295l-3 -7M160 295l1 -9M160 295l4 -6M174 389l-3 -7M174 389l1 -9M174 389l4 -6M200 415l-3 -7M200 415l1 -9M200 415l4 -6M236 427l-3 -7M236 427l1 -9M236 427l4 -6M262 352l-3 -7M262 352l1 -9M262 352l4 -6M282 364l-3 -7M282 364l1 -9M282 364l4 -6M310 363l-3 -7M310 363l1 -9M310 363l4 -6M327 422l-3 -7M327 422l1 -9M327 422l4 -6M352 350l-3 -7M352 350l1 -9M352 350l4 -6M392 410l-3 -7M392 410l1 -9M392 410l4 -6M407 383l-3 -7M407 383l1 -9M407 383l4 -6M433 295l-3 -7M433 295l1 -9M433 295l4 -6M465 365l-3 -7M465 365l1 -9M465 365l4 -6M486 377l-3 -7M486 377l1 -9M486 377l4 -6M503 344l-3 -7M503 344l1 -9M503 344l4 -6M518 427l-3 -7M518 427l1 -9M518 427l4 -6M548 394l-3 -7M548 394l1 -9M548 394l4 -6M575 412l-3 -7M575 412l1 -9M575 412l4 -6M596 342l-3 -7M596 342l1 -9M596 342l4 -6M616 294l-3 -7M616 294l1 -9M616 294l4 -6M649 362l-3 -7M649 362l1 -9M649 362l4 -6M672 366l-3 -7M672 366l1 -9M672 366l4 -6M699 374l-3 -7M699 374l1 -9M699 374l4 -6M716 387l-3 -7M716 387l1 -9M716 387l4 -6M754 296l-3 -7M754 296l1 -9M754 296l4 -6M780 416l-3 -7M780 416l1 -9M780 416l4 -6M797 344l-3 -7M797 344l1 -9M797 344l4 -6" stroke="#2f5d3a" stroke-width="1.3"/>
+    </g>
+
+    <!-- Walking Traveler Character -->
+    <g class="walkx">
+      <g transform="translate(400 276) scale(.60)">
+        <g class="bob" stroke="#1f2d2a" stroke-width="1.8">
+          <g class="lg">
+            <g class="thigh">
+              <path d="M-4 -2Q-4.5 10 -3 21H3Q4 10 3.5 -2Z" fill="#273a4a"/>
+              <g transform="translate(0 20)">
+                <g class="shin">
+                  <path d="M-3 -1L-3 15H3L3 -1Z" fill="#223240"/>
+                  <path d="M-3.5 14H3.5V19.5H-8.5Q-9.5 16.5 -6 15.5Z" fill="#593a24"/>
+                  <path d="M-8.5 19.5H3.5" stroke="#2a1a10" stroke-width="2"/>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <g transform="translate(-2 -31)">
+            <g class="am b">
+              <path d="M-3 -1Q-4 8 -2.5 17H2.5Q3.5 8 3 -1Z" fill="#2f5a69"/>
+              <circle cx="0" cy="19.5" r="2.7" fill="#e6b697"/>
+            </g>
+          </g>
+
+          <g>
+            <rect x="2" y="-33" width="11" height="22" rx="4" fill="#d96b43"/>
+            <path d="M4 -24H13V-15Q13 -12 9 -12H4Z" fill="#ba502b"/>
+            <rect x="2" y="-37" width="10" height="5" rx="2.5" fill="#89ad7c"/>
+            <path d="M5 -37V-32M9 -37V-32" stroke="#5c3d28" stroke-width="1.4"/>
+          </g>
+
+          <path d="M-7.5 -35Q-2 -38 4.5 -35L5.5 -6Q5.5 1 0 1Q-6.5 1 -7.5 -6Z" fill="#3a6e7f"/>
+          <path d="M-7 -10H5" stroke="#284e5c" stroke-width="1.5"/>
+
+          <path d="M-7 -35Q-1 -31 5 -35Q6 -39 -1 -39Q-7 -39 -7 -35Z" fill="#ebb04d"/>
+          <path d="M2 -34L9 -25L6 -22L-1 -32Z" fill="#d99a36"/>
+
+          <g transform="translate(-3.5 -47)">
+            <rect x="-2" y="6" width="5" height="5" fill="#e6b697" stroke="none"/>
+            <circle cx="0" cy="0" r="8.2" fill="#f5cba7"/>
+            <path d="M-8 0L-9.8 1.8L-7.8 2.8" fill="#f5cba7"/>
+            <circle cx="-4.2" cy="-1.2" r="1" fill="#1f2d2a" stroke="none"/>
+            <circle cx="-2.8" cy="2" r="1.6" fill="#e89a82" opacity=".55" stroke="none"/>
+            <path d="M-2 -7C4 -8 9 -4 8.5 2C7 3 5 1 4 -2C2 -5 -1 -5 -2 -7Z" fill="#4a3222"/>
+            <path d="M-8.5 -2.5Q-8 -11 0 -11.5Q8 -11 8.5 -2.5Z" fill="#cf5a3b"/>
+            <rect x="-9" y="-4" width="18" height="3.8" rx="1.9" fill="#ab4126"/>
+            <circle cx="0" cy="-12.5" r="2.2" fill="#ebb04d"/>
+          </g>
+
+          <g class="lg f">
+            <g class="thigh">
+              <path d="M-4 -2Q-4.5 10 -3 21H3Q4 10 3.5 -2Z" fill="#385269"/>
+              <g transform="translate(0 20)">
+                <g class="shin">
+                  <path d="M-3 -1L-3 15H3L3 -1Z" fill="#30485c"/>
+                  <path d="M-3.5 14H3.5V19.5H-8.5Q-9.5 16.5 -6 15.5Z" fill="#6e472b"/>
+                  <path d="M-8.5 19.5H3.5" stroke="#2a1a10" stroke-width="2"/>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <g transform="translate(-2 -31)">
+            <g class="am">
+              <path d="M-3 -1Q-4 8 -2.5 17H2.5Q3.5 8 3 -1Z" fill="#478296"/>
+              <circle cx="0" cy="19.5" r="2.8" fill="#f5cba7"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- Follower Chickens -->
+    <g class="ch-follow">
+      <g transform="translate(414 345)">
+        <g class="ch-jump1">
+          <g transform="translate(-1.5 0)"><g class="ch-leg1"><path d="M0 0V4L-2 4" stroke="#e88a25" stroke-width="1.2"/></g></g>
+          <g transform="translate(1.5 0)"><g class="ch-leg2"><path d="M0 0V4L-2 4" stroke="#e88a25" stroke-width="1.2"/></g></g>
+          <path d="M-5 -2Q-6 -7 -2 -8Q1 -8 2 -5Q5 -6 7 -9Q8 -5 6 -1Q4 1 -2 1Q-5 1 -5 -2Z" fill="#fff7e6" stroke="#3a2a20" stroke-width="1.1"/>
+          <circle cx="-3.5" cy="-7" r="3.2" fill="#fff7e6" stroke="#3a2a20" stroke-width="1.1"/>
+          <path d="M-6.4 -7.2L-8.8 -6.3L-6.4 -5.4Z" fill="#f59322" stroke="#3a2a20" stroke-width=".8"/>
+          <path d="M-4.6 -10Q-4 -12 -2.8 -10.3Q-2 -11.8 -1.2 -9.8" fill="#d94234" stroke="#3a2a20" stroke-width=".7"/>
+          <circle cx="-4.6" cy="-7.4" r=".65" fill="#1f2d2a" stroke="none"/>
+          <g transform="translate(-1 -3.2)"><g class="ch-wing1"><path d="M0 0Q2.8 -1 4.4 .8Q2.4 2.5 0 0Z" fill="#f0e1c6" stroke="#8f7a5c" stroke-width=".8"/></g></g>
+        </g>
+      </g>
+
+      <g transform="translate(428 354) scale(.92)">
+        <g class="ch-jump2">
+          <g transform="translate(-1.5 0)"><g class="ch-leg2"><path d="M0 0V4L-2 4" stroke="#e88a25" stroke-width="1.2"/></g></g>
+          <g transform="translate(1.5 0)"><g class="ch-leg1"><path d="M0 0V4L-2 4" stroke="#e88a25" stroke-width="1.2"/></g></g>
+          <path d="M-5 -2Q-6 -7 -2 -8Q1 -8 2 -5Q5 -6 7 -9Q8 -5 6 -1Q4 1 -2 1Q-5 1 -5 -2Z" fill="#df8e52" stroke="#3a2a20" stroke-width="1.1"/>
+          <circle cx="-3.5" cy="-7" r="3.2" fill="#df8e52" stroke="#3a2a20" stroke-width="1.1"/>
+          <path d="M-6.4 -7.2L-8.8 -6.3L-6.4 -5.4Z" fill="#f59322" stroke="#3a2a20" stroke-width=".8"/>
+          <path d="M-4.6 -10Q-4 -12 -2.8 -10.3Q-2 -11.8 -1.2 -9.8" fill="#d94234" stroke="#3a2a20" stroke-width=".7"/>
+          <circle cx="-4.6" cy="-7.4" r=".65" fill="#1f2d2a" stroke="none"/>
+          <g transform="translate(-1 -3.2)"><g class="ch-wing2"><path d="M0 0Q2.8 -1 4.4 .8Q2.4 2.5 0 0Z" fill="#c7753c" stroke="#78421e" stroke-width=".8"/></g></g>
+        </g>
+      </g>
+    </g>
+
+    <!-- Loading Progress Bar -->
+    <path d="M170 420H310" stroke="#fff" opacity=".35"/>
+    <path class="bar" d="M170 420H310" stroke="#fff"/>
+  </g>
+</svg>
+</body>
+</html>
