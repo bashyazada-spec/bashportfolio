@@ -1,0 +1,496 @@
+:root {
+  --_swatch---swatch--grey: #747572;
+  --side-w: 3.25rem;
+  --kunai-stick-angle: -27deg;
+}
+
+/* ---------- Logo mark (uses currentColor so it follows nav theme) ---------- */
+.brand_mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: currentColor;
+  -webkit-mask: var(--logo-mask) center/contain no-repeat;
+  mask: var(--logo-mask) center/contain no-repeat;
+}
+.bold-nav-full__bar,
+.bold-nav-full__bar-contain {
+  justify-content: center !important;
+}
+.bold-nav-full__bar-contain {
+  width: 100%;
+}
+.bold-nav-full__logo {
+  width: 3.25em;
+}
+
+/* ---------- Portrait "Bash Azada" logo lockup ---------- */
+.portrait_brand_lockup {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.32em;
+  font-size: 3.35em;
+  line-height: 1;
+  color: var(--_theme---body);
+}
+.portrait_brand_word {
+  display: inline-flex;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.brand_glyph {
+  position: relative;
+  display: inline-block;
+  height: 1.5714em;
+  flex: none;
+  color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.brand_glyph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--_theme---body);
+  pointer-events: none;
+}
+.brand_glyph-b {
+  width: 1.394em;
+  margin-right: -0.02em;
+}
+.brand_glyph-b::after {
+  -webkit-mask: var(--logo-mask) center/contain no-repeat;
+  mask: var(--logo-mask) center/contain no-repeat;
+}
+.brand_glyph-a {
+  width: 1.144em;
+  margin-right: -0.036em;
+}
+.brand_glyph-a::after {
+  -webkit-mask: var(--cap-a-mask) center/contain no-repeat;
+  mask: var(--cap-a-mask) center/contain no-repeat;
+}
+.brand_lower {
+  font-family: "Cormorant Garamond", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 600;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.143em;
+  color: var(--_theme---body);
+}
+
+/* ---------- Side navigation ---------- */
+.side_nav {
+  position: fixed;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 120;
+  background: rgba(11, 10, 7, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(116, 117, 114, 0.45);
+  border-radius: 999px;
+  padding: 0.55rem 0.4rem;
+}
+.side_nav_list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side_nav_list li {
+  margin: 0;
+  padding: 0;
+}
+.side_nav_link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #747572;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s, background-color 0.2s;
+}
+.side_nav_link:hover {
+  color: #f5f3f5;
+}
+.side_nav_link.is-active {
+  background: #941c2f;
+  color: #f5f3f5;
+}
+.side_icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.side_nav_link::after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 0.8rem);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  white-space: nowrap;
+  background: #f5f3f5;
+  color: #0b0a07;
+  font: 600 0.75rem/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.35rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.side_nav_link:hover::after,
+.side_nav_link:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+@media (max-width: 767px) {
+  .side_nav { left: 0.4rem; padding: 0.4rem 0.25rem; }
+  .side_nav_link { width: 2.2rem; height: 2.2rem; }
+  .side_icon { width: 1.15rem; height: 1.15rem; }
+  .side_nav_link::after { display: none; }
+}
+
+/* ---------- Contact modal ---------- */
+.modal_dialog[data-modal-id="contact"] .modal_content { height: auto; }
+.contact_form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  color: #0b0a07;
+  font-family: inherit;
+}
+.contact_title {
+  margin: 0;
+  padding-right: 3rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #0b0a07;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.contact_sub {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #747572;
+}
+.contact_form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.contact_form input,
+.contact_form textarea {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #0b0a07;
+  background: #fff;
+  border: 1px solid #0b0a07;
+  border-radius: 0.3rem;
+  padding: 0.75rem 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+.contact_form textarea { resize: vertical; min-height: 7.5rem; }
+.contact_form input:focus,
+.contact_form textarea:focus {
+  outline: 2px solid #941c2f;
+  outline-offset: 1px;
+}
+.contact_submit {
+  align-self: flex-start;
+  background: #941c2f;
+  color: #f5f3f5;
+  border: 0;
+  border-radius: 0.3rem;
+  padding: 0.9rem 1.6rem;
+  font: 700 0.85rem/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.contact_submit:hover { background: #0b0a07; }
+.contact_status { margin: 0; min-height: 1.2em; font-size: 0.9rem; color: #941c2f; }
+
+/* ---------- Footer logo (very bottom) ---------- */
+.footer_brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  padding: 5rem 0.75rem 4rem;
+  color: #f5f3f5;
+}
+.bash-logo {
+  --u: clamp(28px, 7vw, 104px);
+  font-size: var(--u);
+  display: inline-flex;
+  align-items: flex-end;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  color: inherit;
+  padding: 0.25em;
+  max-width: 100%;
+}
+.bash-logo .logo-b {
+  height: 1.5714em;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+}
+.bash-logo .typed-wrap {
+  display: inline-flex;
+  align-items: flex-end;
+  margin-left: -1px;
+}
+.bash-logo .token { display: none; }
+.bash-logo .token.visible { display: inline-flex; align-items: flex-end; }
+.bash-logo .cap-a {
+  height: 1.5714em;
+  width: auto;
+  display: block;
+  margin-right: -0.036em;
+}
+.bash-logo .lower {
+  font-family: "Cormorant Garamond", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 600;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.143em;
+  white-space: pre;
+}
+.bash-logo .space { width: 0.28em; height: 1px; }
+.bash-logo .cursor {
+  display: inline-block;
+  width: 0.045em;
+  height: 0.786em;
+  background-color: currentColor;
+  margin-left: 0.054em;
+  margin-bottom: 0.268em;
+  opacity: 0;
+}
+.bash-logo .cursor.active {
+  opacity: 1;
+  animation: bashblink 0.75s step-end infinite;
+}
+@keyframes bashblink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ---------- Flying Kunai & Wall Impact Crack ---------- */
+.kunai_fx_canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 94;
+}
+.kunai_flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 92px;
+  height: 322px;
+  margin-left: -46px;
+  margin-top: -311px;
+  transform-origin: 50% 311px;
+  pointer-events: none;
+  z-index: 95;
+  perspective: 900px;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.kunai_flyer_inner {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 50% 52%;
+  will-change: transform;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55));
+}
+.kunai_svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Target wall section (#build-together) */
+#build-together {
+  position: relative;
+}
+#build-together.is-impact-shake .text_split_contain {
+  animation: kunaiWallShake 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes kunaiWallShake {
+  0%   { transform: translate3d(0, 0, 0); }
+  18%  { transform: translate3d(-4px, 5px, 0); }
+  36%  { transform: translate3d(3px, -3px, 0); }
+  56%  { transform: translate3d(-2px, 2px, 0); }
+  78%  { transform: translate3d(1px, -1px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.kunai_impact_anchor {
+  position: absolute;
+  left: 23%;
+  top: 68%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.kunai_crack_svg {
+  position: absolute;
+  left: -175px;
+  top: -175px;
+  width: 350px;
+  height: 350px;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.08s linear;
+}
+.kunai_crack_branches {
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path 0.24s cubic-bezier(0.12, 0.86, 0.24, 1);
+}
+.kunai_impact_anchor.is-stuck .kunai_crack_svg {
+  opacity: 1;
+}
+.kunai_impact_anchor.is-stuck .kunai_crack_branches {
+  clip-path: circle(80% at 50% 50%);
+}
+
+.kunai_stuck_shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 225px;
+  transform-origin: 50% 0%;
+  transform: translate(-50%, 0) rotate(calc(var(--kunai-stick-angle) - 168deg));
+  background: linear-gradient(to bottom, rgba(1, 6, 8, 0.85), rgba(1, 6, 8, 0.38) 52%, rgba(1, 6, 8, 0));
+  filter: blur(5px);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.kunai_impact_anchor.is-stuck .kunai_stuck_shadow {
+  opacity: 1;
+}
+
+.kunai_stuck_wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 322px;
+  margin-left: -46px;
+  margin-top: -254px;
+  transform-origin: 50% 254px;
+  transform: rotate(var(--kunai-stick-angle));
+  pointer-events: none;
+  opacity: 0;
+}
+.kunai_impact_anchor.is-stuck .kunai_stuck_wrap {
+  opacity: 1;
+  animation: kunaiTwang 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kunai_stuck_clip {
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(-40% -25%, 140% -25%, 140% 78.8%, -40% 78.8%);
+}
+.kunai_entry_lip {
+  position: absolute;
+  left: -34px;
+  top: -26px;
+  width: 68px;
+  height: 56px;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.06s linear;
+}
+.kunai_impact_anchor.is-stuck .kunai_entry_lip {
+  opacity: 1;
+}
+
+@keyframes kunaiTwang {
+  0%   { transform: rotate(calc(var(--kunai-stick-angle) + 10deg)) scale(0.96); }
+  18%  { transform: rotate(calc(var(--kunai-stick-angle) - 7.5deg)); }
+  36%  { transform: rotate(calc(var(--kunai-stick-angle) + 4.5deg)); }
+  54%  { transform: rotate(calc(var(--kunai-stick-angle) - 2.4deg)); }
+  74%  { transform: rotate(calc(var(--kunai-stick-angle) + 1.1deg)); }
+  100% { transform: rotate(var(--kunai-stick-angle)); }
+}
+
+@media (max-width: 991px) {
+  .kunai_impact_anchor {
+    left: 20%;
+    top: 72%;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --kunai-stick-angle: -18deg;
+  }
+  #build-together {
+    padding-bottom: 15em;
+  }
+  .kunai_flyer,
+  .kunai_stuck_wrap {
+    transform-origin: 50% 254px;
+  }
+  .kunai_impact_anchor {
+    left: 52%;
+    top: 85%;
+    transform: scale(0.82);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kunai_fx_canvas,
+  .kunai_flyer {
+    display: none !important;
+  }
+  .kunai_crack_branches {
+    transition: none;
+  }
+  #build-together.is-impact-shake .text_split_contain,
+  .kunai_impact_anchor.is-stuck .kunai_stuck_wrap {
+    animation: none;
+  }
+}
