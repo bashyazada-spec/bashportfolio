@@ -1,74 +1,85 @@
 (function () {
+  // 1. Initialize Lenis Smooth Scroll
+  var lenis = new Lenis({
+    duration: 1.2,
+    easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
+    smoothWheel: true
+  });
+  window.__lenisInst = lenis;
+
+  function raf(time) {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  // Sync GSAP ScrollTrigger with Lenis
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) {
+      lenis.raf(time * 1000);
+    });
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  // 2. Preloader Enter Handler (Removes Black Screen)
+  var preloader = document.querySelector('.preload_wrap');
+  var enterBtn = document.querySelector('.preload_cta a');
+
+  function dismissPreloader() {
+    if (!preloader) return;
+    preloader.style.transition = 'opacity 0.75s ease, transform 0.75s ease';
+    preloader.style.opacity = '0';
+    preloader.style.transform = 'translateY(-100%)';
+    setTimeout(function () {
+      preloader.style.display = 'none';
+      document.documentElement.classList.add('is-entered');
+    }, 750);
+  }
+
+  if (enterBtn) {
+    enterBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      dismissPreloader();
+    });
+  }
+
+  // Fallback: If preloader sits for more than 4 seconds, auto-dismiss
+  setTimeout(dismissPreloader, 4000);
+
+  // 3. Smooth Navigation
   var targetY = function (id) {
     var el = id === 'top' ? null : document.getElementById(id);
     return el ? el.getBoundingClientRect().top + window.pageYOffset : 0;
-  };
-  var anim = null;
-  var cancel = function () {
-    if (anim) {
-      cancelAnimationFrame(anim);
-      anim = null;
-    }
-  };
-  ['wheel', 'touchstart', 'keydown'].forEach(function (ev) {
-    window.addEventListener(ev, cancel, { passive: true });
-  });
-
-  var goTo = function (id, n) {
-    n = n || 0;
-    var L = window.__lenisInst;
-    if (L && typeof L.scrollTo === 'function') {
-      try { L.resize && L.resize(); } catch (e) {}
-      L.scrollTo(targetY(id), {
-        duration: n ? 0.6 : 1.4,
-        lock: false,
-        force: true,
-        onComplete: function () {
-          if (n < 4 && Math.abs(targetY(id) - window.pageYOffset) > 12) goTo(id, n + 1);
-        }
-      });
-      return;
-    }
-    cancel();
-    var start = window.pageYOffset;
-    var t0 = performance.now();
-    var dur = Math.min(1800, Math.max(600, Math.abs(targetY(id) - start) * 0.25));
-    (function step(now) {
-      var p = Math.min(1, (now - t0) / dur);
-      var e = 1 - Math.pow(1 - p, 3);
-      window.scrollTo({ top: start + (targetY(id) - start) * e, behavior: 'instant' });
-      if (p < 1) {
-        anim = requestAnimationFrame(step);
-        return;
-      }
-      anim = null;
-      if (n < 3) {
-        setTimeout(function () {
-          if (!anim && Math.abs(targetY(id) - window.pageYOffset) > 12) goTo(id, n + 1);
-        }, 350);
-      }
-    })(t0);
   };
 
   document.querySelectorAll('.side_nav_link[data-target]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
-      goTo(a.dataset.target);
-    });
-  });
-  document.querySelectorAll('.bold-nav-full__logo').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      e.preventDefault();
-      goTo('top');
+      var id = a.dataset.target;
+      if (id === 'top') {
+        lenis.scrollTo(0);
+      } else {
+        var el = document.getElementById(id);
+        if (el) lenis.scrollTo(el);
+      }
     });
   });
 
+  document.querySelectorAll('.bold-nav-full__logo').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      lenis.scrollTo(0);
+    });
+  });
+
+  // Active section spy
   var spy = [].slice.call(document.querySelectorAll('.side_nav_link[data-target]')).map(function (a) {
     return { a: a, id: a.dataset.target };
   });
-  var ticking = false;
-  function update() {
-    ticking = false;
+
+  window.addEventListener('scroll', function () {
     var mid = window.innerHeight * 0.3;
     var cur = spy[0];
     spy.forEach(function (s) {
@@ -79,22 +90,50 @@
     spy.forEach(function (s) {
       s.a.classList.toggle('is-active', s === cur);
     });
-  }
-  window.addEventListener('scroll', function () {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(update);
-    }
   }, { passive: true });
-  update();
 
-  /* Footer logo: types out the full name on hover / tap */
-  (function () {
-    var logo = document.getElementById('bash-logo');
-    var wrap = document.getElementById('typed-wrap');
-    var cur = document.getElementById('cursor');
-    var tpl = document.getElementById('svg-cap-a');
-    if (!logo || !wrap || !tpl) return;
+  // 4. Contact Modal Open / Close
+  var modal = document.querySelector('dialog.modal_dialog');
+  document.querySelectorAll('[data-modal-trigger="contact"]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (modal) modal.showModal();
+    });
+  });
+  if (modal) {
+    modal.querySelectorAll('[data-modal-close]').forEach(function (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        modal.close();
+      });
+    });
+  }
+
+  // 5. Contact Form submission
+  var form = document.querySelector('[data-contact-form]');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var st = form.querySelector('.contact_status');
+      var n = form.elements.name.value.trim();
+      var m = form.elements.email.value.trim();
+      var b = form.elements.message.value.trim();
+      if (!n || !m || !b || m.indexOf('@') < 1) {
+        st.textContent = 'Please fill in your name, a valid email and a message.';
+        return;
+      }
+      var subject = 'Portfolio message from ' + n;
+      var body = b + '\n\n' + n + '\n' + m;
+      st.textContent = 'Opening your email app...';
+      window.location.href = 'mailto:' + (form.dataset.to || 'bashanthonyazada@gmail.com') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    });
+  }
+
+  // 6. Footer interactive typing logo
+  var logo = document.getElementById('bash-logo');
+  var wrap = document.getElementById('typed-wrap');
+  var cur = document.getElementById('cursor');
+  var tpl = document.getElementById('svg-cap-a');
+  if (logo && wrap && tpl) {
     var text = 'ash Anthony Azada';
     var tokens = [];
     for (var i = 0; i < text.length; i++) {
@@ -114,53 +153,22 @@
       tokens.push(sp);
     }
     var idx = 0, on = false, t = null;
-    function step() {
+    function typeStep() {
       clearTimeout(t);
       if (on && idx < tokens.length) {
         tokens[idx].classList.add('visible');
         idx++;
-        t = setTimeout(step, 55);
+        t = setTimeout(typeStep, 55);
       } else if (!on && idx > 0) {
         idx--;
         tokens[idx].classList.remove('visible');
-        t = setTimeout(step, 35);
+        t = setTimeout(typeStep, 35);
       } else if (!on && idx === 0) {
         cur.classList.remove('active');
       }
     }
-    logo.addEventListener('mouseenter', function () {
-      on = true;
-      cur.classList.add('active');
-      step();
-    });
-    logo.addEventListener('mouseleave', function () {
-      on = false;
-      step();
-    });
-    logo.addEventListener('click', function () {
-      on = !on;
-      if (on) cur.classList.add('active');
-      step();
-    });
-  })();
-
-  var form = document.querySelector('[data-contact-form]');
-  if (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var st = form.querySelector('.contact_status');
-      var n = form.elements.name.value.trim();
-      var m = form.elements.email.value.trim();
-      var b = form.elements.message.value.trim();
-      if (!n || !m || !b || m.indexOf('@') < 1) {
-        st.textContent = 'Please fill in your name, a valid email and a message.';
-        return;
-      }
-      var subject = 'Portfolio message from ' + n;
-      var body = b + '\n\n' + n + '\n' + m;
-      st.textContent = 'Opening your email app...';
-      window.location.href =
-        'mailto:' + form.dataset.to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    });
+    logo.addEventListener('mouseenter', function () { on = true; cur.classList.add('active'); typeStep(); });
+    logo.addEventListener('mouseleave', function () { on = false; typeStep(); });
+    logo.addEventListener('click', function () { on = !on; if (on) cur.classList.add('active'); typeStep(); });
   }
 })();
