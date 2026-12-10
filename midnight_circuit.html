@@ -4,6 +4,14 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <title>Midnight 911 Circuit | Bash Anthony Azada</title>
+<meta name="description" content="Midnight 911 Circuit — 3D WebGL racing game by Bash Anthony Azada."/>
+<link rel="canonical" href="https://bashazadaportfolio.vercel.app/midnight_circuit.html"/>
+<meta property="og:title" content="Midnight 911 Circuit | Bash Anthony Azada"/>
+<meta property="og:description" content="3D WebGL midnight street circuit racing game from Bash Anthony Azada's portfolio."/>
+<meta property="og:url" content="https://bashazadaportfolio.vercel.app/midnight_circuit.html"/>
+<meta property="og:image" content="https://bashazadaportfolio.vercel.app/assets/hero_editorial.webp"/>
+<meta property="og:type" content="website"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -278,7 +286,7 @@ html,body{
 
   <div class="hud_right">
     <div class="top_btn_row">
-      <a class="menu_btn is-back" href="./my_portfolio_2.html?from=game" aria-label="Back to main portfolio">
+      <a class="menu_btn is-back" data-portfolio-back href="/?from=game" aria-label="Back to main portfolio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         <span>Portfolio</span>
       </a>
@@ -333,10 +341,10 @@ html,body{
     <button class="btn_primary" id="btn-resume" type="button">Resume</button>
     <button class="btn_ghost" id="btn-restart" type="button">Restart</button>
   </div>
-  <a class="btn_ghost" href="./my_portfolio_2.html?from=game" style="width:100%">Back to Portfolio</a>
+  <a class="btn_ghost" data-portfolio-back href="/?from=game" style="width:100%">Back to Portfolio</a>
   <div class="menu_keys">
     <b>A / D</b> Steer &middot; <b>Space</b> Drift (earns Nitro) &middot; <b>Shift</b> Nitro &middot; <b>S</b> Brake<br/>
-    Smash barrels &amp; cones at glowing pink gaps to cut corners!
+    Hit rooftop ramps, over-tunnel skyways &amp; dark backstreet alleys to leapfrog rivals.
   </div>
 </div>
 
@@ -353,9 +361,17 @@ html,body{
   </div>
   <div class="menu_actions">
     <button class="btn_primary" id="fm-btn" type="button">Race Again</button>
-    <a class="btn_ghost" href="./my_portfolio_2.html?from=game">Portfolio</a>
+    <a class="btn_ghost" data-portfolio-back href="/?from=game">Portfolio</a>
   </div>
 </div>
+<script>
+(function(){
+  const href = location.hostname === 'bashazadaportfolio.vercel.app'
+    ? 'https://bashazadaportfolio.vercel.app/?from=game'
+    : (location.port === '8765' ? './my_portfolio_2.html?from=game' : '/?from=game');
+  document.querySelectorAll('[data-portfolio-back]').forEach(a => a.setAttribute('href', href));
+})();
+</script>
 
 <script type="module">
 import * as THREE from 'three';
@@ -510,7 +526,7 @@ bindBtn('tb-nitro', 'nitro');
 /* ================= THREE.JS SCENE & NIGHT ATMOSPHERE ================= */
 let W = window.innerWidth, H = window.innerHeight;
 let isMob = W < 768;
-const DPR = Math.min(window.devicePixelRatio || 1, isMob ? 1.2 : 1.5);
+const DPR = Math.min(window.devicePixelRatio || 1, isMob ? 1.05 : 1.5);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMob, powerPreference: 'high-performance' });
 renderer.setPixelRatio(DPR);
@@ -523,7 +539,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#06050d');
 scene.fog = new THREE.FogExp2('#080614', 0.0026);
 
-const camera = new THREE.PerspectiveCamera(isMob ? 55 : 43, W / H, 0.2, 680);
+const camera = new THREE.PerspectiveCamera(isMob ? 56 : 47, W / H, 0.2, isMob ? 640 : 960);
 
 new RGBELoader().load('./assets/env_neon.hdr', tex => {
   tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -533,28 +549,32 @@ new RGBELoader().load('./assets/env_neon.hdr', tex => {
   tex.dispose(); pm.dispose();
 });
 
-// Starry midnight sky dome
-(function buildNightSky(){
-  const skyCvs = document.createElement('canvas'); skyCvs.width = 512; skyCvs.height = 256;
+// Starry midnight sky dome — centered on camera every frame with depthWrite:false so it can NEVER intersect the track!
+const skyDome = (function buildNightSky(){
+  const skyCvs = document.createElement('canvas'); skyCvs.width = 1024; skyCvs.height = 512;
   const g = skyCvs.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 256);
+  const gr = g.createLinearGradient(0, 0, 0, 512);
   gr.addColorStop(0.00, '#020206');
   gr.addColorStop(0.45, '#070514');
   gr.addColorStop(0.54, '#1b0f35');
   gr.addColorStop(0.62, '#2d144a');
   gr.addColorStop(0.76, '#080512');
   gr.addColorStop(1.00, '#040308');
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 280; i++){
-    g.fillStyle = `rgba(232,222,255,${(0.25 + Math.random() * 0.75).toFixed(2)})`;
-    g.fillRect(Math.random() * 512, Math.random() * 122, Math.random() < 0.2 ? 2 : 1, 1);
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 420; i++){
+    g.fillStyle = `rgba(232,222,255,${(0.22 + Math.random() * 0.65).toFixed(2)})`;
+    g.fillRect(Math.random() * 1024, Math.random() * 235, 1, 1);
   }
   const skyTex = new THREE.CanvasTexture(skyCvs);
   skyTex.colorSpace = THREE.SRGBColorSpace;
-  scene.add(new THREE.Mesh(
-    new THREE.SphereGeometry(620, 24, 16),
-    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
-  ));
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(560, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+  );
+  dome.renderOrder = -100;
+  dome.frustumCulled = false;
+  scene.add(dome);
+  return dome;
 })();
 
 scene.add(new THREE.HemisphereLight('#b598ff', '#181026', 1.25));
@@ -577,11 +597,11 @@ const groundApronTex = (() => {
   return t;
 })();
 const outerGround = new THREE.Mesh(
-  new THREE.PlaneGeometry(3400, 3400),
+  new THREE.PlaneGeometry(4200, 4200),
   new THREE.MeshStandardMaterial({ map: groundApronTex, roughness: 0.92, metalness: 0.05, envMapIntensity: 0.12 })
 );
 outerGround.rotation.x = -Math.PI / 2;
-outerGround.position.y = -0.22;
+outerGround.position.set(0, -0.22, -380);
 scene.add(outerGround);
 
 /* ================= 3.5 KM GRAND MIDNIGHT CIRCUIT (~1:30 PER LAP!) WITH HARD TURNS & HAIRPINS ================= */
@@ -671,13 +691,15 @@ const SHORTCUT_DEFS = [
 ];
 const shortcuts = [];
 const breakables = [];
+const alleyHazards = [];
+const alleyPuddles = [];
 
-function isShortcutOpening(u, side){
+function isShortcutOpening(u, side, margin = 0.00185){
   for (const sc of SHORTCUT_DEFS){
     if (sc.side !== side) continue;
     const dIn  = Math.min(Math.abs(u - sc.uIn),  1 - Math.abs(u - sc.uIn));
     const dOut = Math.min(Math.abs(u - sc.uOut), 1 - Math.abs(u - sc.uOut));
-    if (dIn < 0.0055 || dOut < 0.0055) return true;
+    if (dIn < margin || dOut < margin) return true;
   }
   return false;
 }
@@ -741,7 +763,7 @@ function makeAsphaltTextures(){
     const v = 40 + Math.floor(Math.random() * 175);
     bg.fillStyle = `rgb(${v},${v},${v})`; bg.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(isMob ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   const map = new THREE.CanvasTexture(albC); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso;
   const roughnessMap = new THREE.CanvasTexture(rghC); roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping; roughnessMap.anisotropy = aniso;
   const bumpMap = new THREE.CanvasTexture(bmpC); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
@@ -779,6 +801,172 @@ function makeSkyscraperTextures(){
   const map = new THREE.CanvasTexture(diffC); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace;
   const emissiveMap = new THREE.CanvasTexture(emC); emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping; emissiveMap.colorSpace = THREE.SRGBColorSpace;
   return { map, emissiveMap };
+}
+
+function makeConcreteWallTex(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#23212d'; g.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 3200; i++){
+    const v = 24 + Math.floor(Math.random() * 28);
+    g.fillStyle = `rgb(${v},${v - 1},${v + 6})`;
+    g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2);
+  }
+  // Vertical expansion joints & concrete panel recesses
+  g.fillStyle = 'rgba(8,7,14,0.68)';
+  for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 3, 128);
+  // Subtle lower road-grime gradient
+  const gr = g.createLinearGradient(0, 128, 0, 72);
+  gr.addColorStop(0, 'rgba(7,6,11,0.72)'); gr.addColorStop(1, 'rgba(7,6,11,0)');
+  g.fillStyle = gr; g.fillRect(0, 72, 256, 56);
+  // Subtle dark horizontal reveal line & tiny reflective curb stud
+  g.fillStyle = 'rgba(205,198,225,0.22)'; g.fillRect(0, 10, 256, 4);
+  g.fillStyle = 'rgba(201,160,255,0.55)'; g.fillRect(28, 36, 10, 4); g.fillRect(156, 36, 10, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeStorefrontTextures(){
+  const diffC = document.createElement('canvas'); diffC.width = 256; diffC.height = 256;
+  const dg = diffC.getContext('2d');
+  dg.fillStyle = '#0c0b13'; dg.fillRect(0, 0, 256, 256);
+  // Concrete architectural floor spandrels, recessed sills & vertical mullions
+  for (let y = 0; y < 256; y += 32){
+    dg.fillStyle = '#1d1b2a'; dg.fillRect(0, y, 256, 7);
+    dg.fillStyle = '#07060c'; dg.fillRect(0, y + 7, 256, 2);
+  }
+  dg.fillStyle = '#181625';
+  for (let x = 0; x < 256; x += 32){
+    dg.fillRect(x, 0, 5, 256);
+    dg.fillStyle = '#06050a'; dg.fillRect(x + 5, 0, 2, 256);
+    dg.fillStyle = '#181625';
+  }
+  dg.fillStyle = '#262336'; dg.fillRect(0, 194, 256, 12);
+
+  // Separate roughnessMap (glossy dark window panes vs matte concrete spandrels) + bumpMap (recessed window bays!)
+  const rghC = document.createElement('canvas'); rghC.width = 256; rghC.height = 256;
+  const rg = rghC.getContext('2d');
+  rg.fillStyle = '#383838'; rg.fillRect(0, 0, 256, 256); // Glossy window glass
+  rg.fillStyle = '#d8d8d8'; // Matte concrete frame
+  for (let y = 0; y < 256; y += 32) rg.fillRect(0, y, 256, 8);
+  for (let x = 0; x < 256; x += 32) rg.fillRect(x, 0, 6, 256);
+  rg.fillRect(0, 194, 256, 12);
+
+  const bmpC = document.createElement('canvas'); bmpC.width = 256; bmpC.height = 256;
+  const bg = bmpC.getContext('2d');
+  bg.fillStyle = '#303030'; bg.fillRect(0, 0, 256, 256); // Recessed windows
+  bg.fillStyle = '#dcdcdc'; // Raised concrete beams & pilasters
+  for (let y = 0; y < 256; y += 32) bg.fillRect(0, y, 256, 7);
+  for (let x = 0; x < 256; x += 32) bg.fillRect(x, 0, 5, 256);
+  bg.fillRect(0, 194, 256, 12);
+
+  const emC = document.createElement('canvas'); emC.width = 256; emC.height = 256;
+  const eg = emC.getContext('2d');
+  eg.fillStyle = '#000000'; eg.fillRect(0, 0, 256, 256);
+  // Upper office / apartment windows (selective warm & cool interior glow with subtle venetian blind banding)
+  for (let row = 0; row < 6; row++){
+    for (let col = 0; col < 8; col++){
+      if (Math.random() < 0.36){
+        const r = Math.random();
+        eg.fillStyle = r < 0.52 ? 'rgba(255,214,162,0.72)'
+                     : r < 0.84 ? 'rgba(204,218,248,0.64)'
+                     : 'rgba(176,136,245,0.56)';
+        eg.fillRect(col * 32 + 7, row * 32 + 9, 20, 18);
+        eg.fillStyle = 'rgba(10,9,18,0.38)';
+        eg.fillRect(col * 32 + 7, row * 32 + 15, 20, 3);
+      }
+    }
+  }
+  // Street-level warm storefront display windows + subtle architectural signage strip
+  for (let col = 0; col < 4; col++){
+    const lit = Math.random() < 0.74;
+    if (lit){
+      const gr = eg.createLinearGradient(0, 210, 0, 248);
+      gr.addColorStop(0, col % 2 === 0 ? 'rgba(255,204,142,0.62)' : 'rgba(188,205,245,0.52)');
+      gr.addColorStop(1, 'rgba(30,24,42,0.18)');
+      eg.fillStyle = gr;
+      eg.fillRect(col * 64 + 7, 210, 50, 36);
+      eg.fillStyle = col % 3 === 0 ? 'rgba(180,126,255,0.58)' : 'rgba(255,186,120,0.52)';
+      eg.fillRect(col * 64 + 10, 198, 36, 4);
+    }
+  }
+  const map = new THREE.CanvasTexture(diffC); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace;
+  const emissiveMap = new THREE.CanvasTexture(emC); emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping; emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  const roughnessMap = new THREE.CanvasTexture(rghC); roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  const bumpMap = new THREE.CanvasTexture(bmpC); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, emissiveMap, roughnessMap, bumpMap };
+}
+
+function makeParkingDeckTextures(){
+  const diffC = document.createElement('canvas'); diffC.width = 256; diffC.height = 256;
+  const dg = diffC.getContext('2d');
+  dg.fillStyle = '#07060c'; dg.fillRect(0, 0, 256, 256);
+  // Concrete parking deck slabs & structural piers with deep shadow recesses
+  for (let y = 0; y < 256; y += 42){
+    dg.fillStyle = '#242130'; dg.fillRect(0, y, 256, 16);
+    dg.fillStyle = '#100e18'; dg.fillRect(0, y + 16, 256, 5);
+  }
+  dg.fillStyle = '#201e2d';
+  for (let x = 0; x < 256; x += 64) dg.fillRect(x, 0, 11, 256);
+
+  const bmpC = document.createElement('canvas'); bmpC.width = 256; bmpC.height = 256;
+  const bg = bmpC.getContext('2d');
+  bg.fillStyle = '#202020'; bg.fillRect(0, 0, 256, 256);
+  bg.fillStyle = '#e5e5e5';
+  for (let y = 0; y < 256; y += 42) bg.fillRect(0, y, 256, 16);
+  for (let x = 0; x < 256; x += 64) bg.fillRect(x, 0, 11, 256);
+
+  const emC = document.createElement('canvas'); emC.width = 256; emC.height = 256;
+  const eg = emC.getContext('2d');
+  eg.fillStyle = '#000000'; eg.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 42){
+    for (let x = 16; x < 248; x += 64){
+      eg.fillStyle = 'rgba(255,218,168,0.62)';
+      eg.fillRect(x, y + 21, 38, 4);
+      eg.fillStyle = 'rgba(255,205,148,0.18)';
+      eg.fillRect(x - 4, y + 25, 46, 12);
+    }
+  }
+  const map = new THREE.CanvasTexture(diffC); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace;
+  const emissiveMap = new THREE.CanvasTexture(emC); emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping; emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bmpC); bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, emissiveMap, bumpMap };
+}
+
+function makePuddleAlphaTex(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, 256, 256);
+  // Organic multi-lobed rain puddle silhouette (no harsh circle edges!)
+  const lobes = [
+    [128, 128, 72, 46], [88, 116, 54, 34], [166, 138, 56, 36],
+    [122, 154, 48, 30], [142, 102, 44, 28]
+  ];
+  for (const [cx, cy, rx, ry] of lobes){
+    g.save();
+    g.translate(cx, cy); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
+    gr.addColorStop(0, 'rgba(255,255,255,0.96)');
+    gr.addColorStop(0.68, 'rgba(235,235,235,0.72)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function makeChevronTex(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#14111c'; g.fillRect(0, 0, 128, 64);
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 3; g.strokeRect(2, 2, 124, 60);
+  g.strokeStyle = '#f5b841'; g.lineWidth = 10; g.lineCap = 'square'; g.lineJoin = 'miter';
+  for (const x of [36, 78]){
+    g.beginPath(); g.moveTo(x - 16, 12); g.lineTo(x + 12, 32); g.lineTo(x - 16, 52); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 // Helper: Build a real architectural concrete highway tunnel WITH thick framed entrance & exit portals!
@@ -876,43 +1064,51 @@ function buildFramedTunnel(uStart, uEnd){
 
 /* ================= SCATTERED ANIMATED CHEERING CROWDS ================= */
 const crowdAnim = [];
+const CROWD_ZONES = [0.005, 0.025, 0.135, 0.195, 0.255, 0.315, 0.375, 0.45, 0.515, 0.585, 0.65, 0.72, 0.79, 0.885, 0.945, 0.98];
 let crowdBodyIM = null, crowdHeadIM = null, crowdGlowIM = null;
 const crowdDummy = new THREE.Object3D();
 
+function isCrowdBay(u, side){
+  for (let zi = 0; zi < CROWD_ZONES.length; zi++){
+    const cSide = zi % 2 === 0 ? 1 : -1;
+    if (cSide !== side) continue;
+    const d = Math.min(Math.abs(u - CROWD_ZONES[zi]), 1 - Math.abs(u - CROWD_ZONES[zi]));
+    if (d < 0.0065) return true;
+  }
+  return false;
+}
+
 function buildScatteredCrowds(tunnelZones){
-  // Scatter 16 modest spectator viewing zones around hairpins, straights, jump landings & finish!
-  const crowdZones = [0.005, 0.025, 0.135, 0.195, 0.255, 0.315, 0.375, 0.45, 0.515, 0.585, 0.65, 0.72, 0.79, 0.885, 0.945, 0.98];
-  const fencePosts = [];
+  // Scatter 16 modest spectator viewing bays along the raised urban sidewalk!
   const palette = ['#c9a0ff', '#ff3d9a', '#f4effb', '#7b2fe0', '#ff82c4', '#94b8ff'];
 
-  for (let zi = 0; zi < crowdZones.length; zi++){
-    const uz = crowdZones[zi];
+  for (let zi = 0; zi < CROWD_ZONES.length; zi++){
+    const uz = CROWD_ZONES[zi];
     if (tunnelZones.some(([a, b]) => uz >= a - 0.01 && uz <= b + 0.01)) continue;
     const side = zi % 2 === 0 ? 1 : -1;
-    // Small scattered pocket of 10-14 fans along ~22m of fence (not overcrowded in one spot, lots across the circuit!)
     const count = 10 + (zi % 5);
     for (let k = 0; k < count; k++){
       const u = (uz + (k - count * 0.5) * 0.00075 + 1) % 1;
       if (isShortcutOpening(u, side)) continue;
       const f = getFrameAtU(u);
       const row = (k % 2);
-      const dist = HALF_W + 2.35 + row * 1.15 + (Math.random() - 0.5) * 0.35;
+      const dist = HALF_W + 2.35 + row * 1.1 + (Math.random() - 0.5) * 0.3;
       const x = f.pt.x + f.right.x * side * dist;
       const z = f.pt.z + f.right.z * side * dist;
       // Verify spectator never intrudes onto any track bend or shortcut alley
       let fanClear = true;
-      for (let ti = 0; ti < SAMPLES; ti += 3){
-        if (Math.hypot(x - trackFrames[ti].pt.x, z - trackFrames[ti].pt.z) < HALF_W + 1.7){ fanClear = false; break; }
+      for (let ti = 0; ti < SAMPLES; ti += 2){
+        if (Math.hypot(x - trackFrames[ti].pt.x, z - trackFrames[ti].pt.z) < HALF_W + 1.8){ fanClear = false; break; }
       }
       if (!fanClear) continue;
       for (const sc of shortcuts){
-        if (pointToSegDist(x, z, sc.pIn.x, sc.pIn.z, sc.pOut.x, sc.pOut.z) < 7.5){ fanClear = false; break; }
+        if (pointToSegDist(x, z, sc.pIn.x, sc.pIn.z, sc.pOut.x, sc.pOut.z) < 7.8){ fanClear = false; break; }
       }
       if (!fanClear) continue;
       const yaw = Math.atan2(-(f.pt.z - z), f.pt.x - x);
       crowdAnim.push({
         x, z, yaw,
-        baseY: 0,
+        baseY: 0.24,
         spd: 5.2 + Math.random() * 3.8,
         phase: Math.random() * Math.PI * 2,
         amp: 0.12 + Math.random() * 0.22,
@@ -921,9 +1117,6 @@ function buildScatteredCrowds(tunnelZones){
         col: new THREE.Color(palette[(zi + k) % palette.length])
       });
     }
-    // Add subtle spectator barrier fence behind the guardrail for this pocket
-    const fMid = getFrameAtU(uz);
-    fencePosts.push({ f: fMid, side });
   }
 
   const N = crowdAnim.length;
@@ -952,22 +1145,23 @@ function buildScatteredCrowds(tunnelZones){
   crowdHeadIM.frustumCulled = false;
   crowdGlowIM.frustumCulled = false;
   scene.add(crowdBodyIM, crowdHeadIM, crowdGlowIM);
-
-  // Spectator barrier rails along each crowd pocket
-  const fMat = new THREE.MeshStandardMaterial({ color: '#262336', metalness: 0.6, roughness: 0.4 });
-  for (const { f, side } of fencePosts){
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.95, 0.14), fMat);
-    rail.position.set(f.pt.x + f.right.x * side * (HALF_W + 1.55), 0.55, f.pt.z + f.right.z * side * (HALF_W + 1.55));
-    rail.rotation.y = Math.atan2(-f.tan.z, f.tan.x);
-    scene.add(rail);
-  }
 }
 
-/* ================= BUILD FULL 3.5 KM CIRCUIT, SHORTCUTS, OBSTACLES & SKYLINE ================= */
+/* ================= BUILD FULL 3.5 KM CIRCUIT, ELEVATED SKYWAYS, SHORTCUTS & SKYLINE ================= */
 const tunnelZones = [[0.045, 0.105], [0.745, 0.795]];
 const boostPads = [];
-const ramps = [];
-const drones = [];
+const elevDecks = [];
+const rooftopHazards = [];
+const alleyJumps = [];
+
+function evalDeckProfile(deck, t){
+  t = Math.max(0, Math.min(1, t));
+  const st = deck.ease === 'smooth' ? (t * t * (3 - 2 * t)) : t;
+  const y = deck.y0 + (deck.y1 - deck.y0) * st;
+  const lat = deck.lat0 + (deck.lat1 - deck.lat0) * st;
+  const hw = deck.hw0 + (deck.hw1 - deck.hw0) * st;
+  return { y, lat, hw };
+}
 
 (function buildWorld(){
   const asp = makeAsphaltTextures();
@@ -998,63 +1192,163 @@ const drones = [];
     })
   ));
 
-  // 2. Concrete Jersey Barriers + Brushed Steel Guardrails (split cleanly open at the 3 Shortcut entrances/exits!)
-  const barrierMat = new THREE.MeshStandardMaterial({ color: '#2b2836', roughness: 0.85, metalness: 0.08 });
-  const steelMat   = new THREE.MeshStandardMaterial({ color: '#8e8aa0', roughness: 0.36, metalness: 0.78 });
-  for (const side of [-1, 1]){
-    let segPts = [];
-    const flushSeg = () => {
-      if (segPts.length < 3) { segPts = []; return; }
-      const bPts = segPts.map(p => new THREE.Vector3(p.x, 0.28, p.z));
-      const rPts = segPts.map(p => new THREE.Vector3(p.x, 0.74, p.z));
-      const lPts = segPts.map(p => new THREE.Vector3(p.x, 0.52, p.z));
-      const segs = Math.max(8, segPts.length);
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bPts, false), segs, 0.28, 5, false), barrierMat));
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rPts, false), segs, 0.10, 6, false), steelMat));
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lPts, false), segs, 0.032, 4, false), new THREE.MeshBasicMaterial({ color: side > 0 ? '#7b2fe0' : '#c9a0ff' })));
-      segPts = [];
+  // 2. Sculpted Concrete Retaining Walls + Raised Urban Sidewalks + Steel Handrail + Sharp-Corner Chevron Boards!
+  const wallTex = makeConcreteWallTex();
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.84, metalness: 0.14, side: THREE.DoubleSide });
+  const sidewalkMat = new THREE.MeshStandardMaterial({ color: '#1b1924', roughness: 0.88, metalness: 0.08, side: THREE.DoubleSide });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#8a869c', roughness: 0.36, metalness: 0.78 });
+
+  // Helper to extrude continuous spline ribbon segments cleanly broken open at shortcut mouths
+  function addSplineRibbon(innerOff, outerOff, yIn, yOut, side, mat, vRepeat){
+    let run = [];
+    const flush = () => {
+      if (run.length < 2){ run = []; return; }
+      const rPos = [], rUvs = [], rIdx = [];
+      let distAcc = 0;
+      for (let k = 0; k < run.length; k++){
+        const f = run[k];
+        if (k > 0) distAcc += f.pt.distanceTo(run[k - 1].pt);
+        rPos.push(
+          f.pt.x + f.right.x * side * innerOff, yIn,  f.pt.z + f.right.z * side * innerOff,
+          f.pt.x + f.right.x * side * outerOff, yOut, f.pt.z + f.right.z * side * outerOff
+        );
+        const v = distAcc / vRepeat;
+        rUvs.push(v, 0, v, 1);
+        if (k < run.length - 1){
+          const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+          rIdx.push(a, b, c, b, d, c);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(rUvs, 2));
+      g.setIndex(rIdx);
+      g.computeVertexNormals();
+      scene.add(new THREE.Mesh(g, mat));
+      run = [];
     };
     for (let i = 0; i <= SAMPLES; i++){
       const f = trackFrames[i % SAMPLES];
-      if (isShortcutOpening(f.u, side)){ flushSeg(); continue; }
-      segPts.push({ x: f.pt.x + f.right.x * side * (HALF_W + 0.45), z: f.pt.z + f.right.z * side * (HALF_W + 0.45) });
+      if (isShortcutOpening(f.u, side)){ flush(); continue; }
+      run.push(f);
     }
-    flushSeg();
+    flush();
+  }
+
+  for (const side of [-1, 1]){
+    // Concrete Jersey/Retaining parapet inner face (0 -> 1.15m) + top coping (0.55m wide) + outer urban sidewalk deck (width 3.6m)
+    addSplineRibbon(HALF_W + 0.35, HALF_W + 0.58, 0.0, 1.15, side, wallMat, 6.0);
+    addSplineRibbon(HALF_W + 0.58, HALF_W + 1.05, 1.15, 1.15, side, sidewalkMat, 8.0);
+    addSplineRibbon(HALF_W + 1.05, HALF_W + 4.40, 0.24, 0.24, side, sidewalkMat, 10.0);
+
+    // Top brushed steel safety handrail along retaining wall coping
+    let railPts = [];
+    const flushRail = () => {
+      if (railPts.length < 3){ railPts = []; return; }
+      const rPts = railPts.map(p => new THREE.Vector3(p.x, 1.38, p.z));
+      const segs = Math.max(8, railPts.length);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rPts, false), segs, 0.065, 6, false), steelMat));
+      railPts = [];
+    };
+    for (let i = 0; i <= SAMPLES; i++){
+      const f = trackFrames[i % SAMPLES];
+      if (isShortcutOpening(f.u, side)){ flushRail(); continue; }
+      railPts.push({ x: f.pt.x + f.right.x * side * (HALF_W + 0.78), z: f.pt.z + f.right.z * side * (HALF_W + 0.78) });
+    }
+    flushRail();
+  }
+
+  // Sharp-corner outer-wall reflective chevron boards (>>>) for natural midnight circuit corner cues
+  const chevCoords = [];
+  for (let i = 0; i < SAMPLES; i += 4){
+    const u = i / SAMPLES;
+    if (tunnelZones.some(([a, b]) => u >= a - 0.01 && u <= b + 0.01)) continue;
+    const f0 = trackFrames[(i - 2 + SAMPLES) % SAMPLES];
+    const f1 = trackFrames[i];
+    const f2 = trackFrames[(i + 2) % SAMPLES];
+    const cross = f0.tan.x * f2.tan.z - f0.tan.z * f2.tan.x;
+    const dot = Math.max(-1, Math.min(1, f0.tan.x * f2.tan.x + f0.tan.z * f2.tan.z));
+    const ang = Math.acos(dot);
+    const ds = f0.pt.distanceTo(f1.pt) + f1.pt.distanceTo(f2.pt);
+    const rad = ds / Math.max(1e-4, ang);
+    if (rad < 62){
+      // Outer side of turn: if cross > 0 (turning right), outer wall is left (-1); if cross < 0 (turning left), outer wall is right (+1)
+      const outSide = cross > 0 ? -1 : 1;
+      if (!isShortcutOpening(u, outSide)) chevCoords.push({ f: f1, side: outSide, dirSign: cross > 0 ? 1 : -1 });
+    }
+  }
+  if (chevCoords.length){
+    const chevMat = new THREE.MeshBasicMaterial({ map: makeChevronTex(), side: THREE.DoubleSide });
+    const chevIM = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.2, 0.95), chevMat, chevCoords.length);
+    const cdm = new THREE.Object3D();
+    chevCoords.forEach(({ f, side, dirSign }, idx) => {
+      const yaw = Math.atan2(-f.tan.z, f.tan.x);
+      cdm.position.set(f.pt.x + f.right.x * side * (HALF_W + 0.62), 1.92, f.pt.z + f.right.z * side * (HALF_W + 0.62));
+      cdm.rotation.set(0, yaw + (side > 0 ? Math.PI : 0), 0);
+      cdm.scale.set(dirSign * side > 0 ? -1 : 1, 1, 1);
+      cdm.updateMatrix();
+      chevIM.setMatrixAt(idx, cdm.matrix);
+    });
+    chevIM.frustumCulled = false;
+    scene.add(chevIM);
   }
 
   // 3. Build 2 Properly Framed Architectural Concrete Highway Tunnels!
   for (const [u0, u1] of tunnelZones) buildFramedTunnel(u0, u1);
 
-  // 4. Build 3 Paved Breakable Shortcuts + Breakable Hazard Barrels & Cones blocking entry/exit!
-  const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.12, 12);
+  // 4. Build 3 HIGH-RISK / HIGH-REWARD Hidden Backstreet Service Alleys (tight concrete bollards, reflective rain puddles, staggered solid slalom pillars/dumpsters, overhead pipes, smashable entrance/exit barricades!)
+  const barrelGeo = new THREE.CylinderGeometry(0.40, 0.40, 1.08, 12);
   const barrelTex = (() => {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64;
     const g = c.getContext('2d');
-    g.fillStyle = '#ff3d9a'; g.fillRect(0, 0, 64, 64);
-    g.fillStyle = '#f4effb'; g.fillRect(0, 14, 64, 10); g.fillRect(0, 40, 64, 10);
-    g.fillStyle = '#181326'; g.fillRect(0, 0, 64, 6); g.fillRect(0, 58, 64, 6);
+    g.fillStyle = '#25222c'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#c97b2c'; g.fillRect(0, 16, 64, 10); g.fillRect(0, 38, 64, 10);
+    g.fillStyle = '#d6d2df'; g.fillRect(0, 26, 64, 5);
+    g.fillStyle = '#15131c'; g.fillRect(0, 0, 64, 7); g.fillRect(0, 57, 64, 7);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const barrelMat = new THREE.MeshStandardMaterial({ map: barrelTex, roughness: 0.48, metalness: 0.35 });
-  const coneGeo   = new THREE.ConeGeometry(0.32, 0.95, 10);
-  const coneMat   = new THREE.MeshStandardMaterial({ color: '#ff4b72', roughness: 0.45, metalness: 0.1 });
-  const scRoadMat = new THREE.MeshStandardMaterial({ color: '#1b1a22', roughnessMap: asp.roughnessMap, roughness: 0.88, metalness: 0.12 });
-  const scCurbMat = new THREE.MeshStandardMaterial({ color: '#2b2836', roughness: 0.82, metalness: 0.12 });
-  const scBeaconMat = new THREE.MeshBasicMaterial({ color: '#ff3d9a' });
-  const scSignTex = (() => {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const barrelMat = new THREE.MeshStandardMaterial({ map: barrelTex, roughness: 0.62, metalness: 0.35 });
+  const coneGeo   = new THREE.ConeGeometry(0.30, 0.88, 10);
+  const coneMat   = new THREE.MeshStandardMaterial({ color: '#c45b28', roughness: 0.56, metalness: 0.08 });
+  const crateGeo  = new THREE.BoxGeometry(1.45, 0.82, 0.42);
+  const crateTex  = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
     const g = c.getContext('2d');
-    g.fillStyle = '#120a20'; g.fillRect(0, 0, 256, 64);
-    g.strokeStyle = '#ff3d9a'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60);
-    g.fillStyle = '#f4effb'; g.font = '800 28px "Inter Tight",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('SHORTCUT >>', 128, 34);
+    g.fillStyle = '#3b2e26'; g.fillRect(0, 0, 128, 64);
+    g.fillStyle = '#d49a38';
+    for (let x = -32; x < 160; x += 28){
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 12, 0); g.lineTo(x - 10, 64); g.lineTo(x - 22, 64); g.closePath(); g.fill();
+    }
+    g.fillStyle = 'rgba(12,10,16,0.45)'; g.fillRect(0, 0, 128, 10); g.fillRect(0, 54, 128, 10);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const scSignMat = new THREE.MeshBasicMaterial({ map: scSignTex, side: THREE.DoubleSide });
+  const crateMat  = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.78, metalness: 0.1 });
+  const scRoadMat = new THREE.MeshStandardMaterial({ color: '#15141c', roughnessMap: asp.roughnessMap, roughness: 0.86, metalness: 0.10 });
+  const alleyWallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#58546b', roughness: 0.88, metalness: 0.08 });
+  const alleyLampMat = new THREE.MeshBasicMaterial({ color: '#ffcf96' });
+  const pipeMat = new THREE.MeshStandardMaterial({ color: '#2b2938', roughness: 0.48, metalness: 0.72 });
+  const hazardSteelMat = new THREE.MeshStandardMaterial({ color: '#24222f', roughness: 0.45, metalness: 0.72 });
+  const hazardStripeMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.55, metalness: 0.25 });
+  const dumpsterMat = new THREE.MeshStandardMaterial({ color: '#1c2b26', roughness: 0.78, metalness: 0.35 });
+  const bollardMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#6b677e', roughness: 0.82, metalness: 0.14 });
+  const puddleAlpha = makePuddleAlphaTex();
+  const puddleMat = new THREE.MeshStandardMaterial({
+    color: '#1c1733', roughness: 0.02, metalness: 0.94, envMapIntensity: 3.1,
+    alphaMap: puddleAlpha, transparent: true, opacity: 0.94, depthWrite: false
+  });
 
   for (const def of SHORTCUT_DEFS){
     const fIn  = getFrameAtU(def.uIn);
     const fOut = getFrameAtU(def.uOut);
+    // Crisp concrete retaining-wall end bollards flush with wall coping (never protruding near main curb!)
+    for (const uEdge of [def.uIn - 0.00195, def.uIn + 0.00195, def.uOut - 0.00195, def.uOut + 0.00195]){
+      const fe = getFrameAtU(uEdge);
+      const bol = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.24, 0.58), bollardMat);
+      bol.position.set(fe.pt.x + fe.right.x * def.side * (HALF_W + 1.05), 0.62, fe.pt.z + fe.right.z * def.side * (HALF_W + 1.05));
+      bol.rotation.y = Math.atan2(-fe.tan.z, fe.tan.x);
+      scene.add(bol);
+    }
+
     // Anchor strictly at outer road curb (HALF_W + 0.5) so ZERO shortcut geometry overlaps the main highway lanes!
     const pIn  = new THREE.Vector3(fIn.pt.x + fIn.right.x * def.side * (HALF_W + 0.5), 0, fIn.pt.z + fIn.right.z * def.side * (HALF_W + 0.5));
     const pOut = new THREE.Vector3(fOut.pt.x + fOut.right.x * def.side * (HALF_W + 0.5), 0, fOut.pt.z + fOut.right.z * def.side * (HALF_W + 0.5));
@@ -1065,57 +1359,152 @@ const drones = [];
     const mid  = new THREE.Vector3().addVectors(pIn, pOut).multiplyScalar(0.5);
     const scYaw = Math.atan2(-uDir.z, uDir.x);
 
-    // Asphalt shortcut alley tucked cleanly at y = -0.02 beneath the main road edge (seamless join, zero protruding rectangle!)
-    const slab = new THREE.Mesh(new THREE.PlaneGeometry(len + 10, 9.6), scRoadMat);
+    // Dark weathered service-alley asphalt tucked seamlessly at y = -0.02 beneath the main road curb
+    const slab = new THREE.Mesh(new THREE.PlaneGeometry(len + 10, 9.2), scRoadMat);
     slab.position.set(mid.x, -0.02, mid.z);
     slab.rotation.order = 'YXZ'; slab.rotation.y = scYaw; slab.rotation.x = -Math.PI / 2;
     scene.add(slab);
 
-    // Low concrete alley curbs along both sides of the interior shortcut corridor (starting 9m inside so they never touch main road!)
-    const curbLen = Math.max(10, len - 18);
+    // Dark flanking urban alley walls + overhead industrial pipes & warm sodium sconces tucked cleanly inside the alley!
+    const alleyWallLen = Math.max(8, len - 33);
     for (const s of [-1, 1]){
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(curbLen, 0.45, 0.42), scCurbMat);
-      curb.position.set(mid.x + perp.x * s * 4.85, 0.22, mid.z + perp.z * s * 4.85);
-      curb.rotation.y = scYaw;
-      scene.add(curb);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(curbLen, 0.06, 0.08), scBeaconMat);
-      led.position.set(mid.x + perp.x * s * 4.62, 0.44, mid.z + perp.z * s * 4.62);
-      led.rotation.y = scYaw;
-      scene.add(led);
-    }
-
-    // Overhead SHORTCUT >> gantry placed 11m INSIDE the alley (guaranteed >6m clear of main asphalt — zero posts on the main track!)
-    const gateIn  = pIn.clone().addScaledVector(uDir, 11.0);
-    const gateOut = pOut.clone().addScaledVector(uDir, -11.0);
-    for (const [gi, endPt] of [[0, gateIn], [1, gateOut]]){
-      for (const s of [-1, 1]){
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.2, 0.32), scCurbMat);
-        post.position.set(endPt.x + perp.x * s * 4.75, 2.1, endPt.z + perp.z * s * 4.75);
-        post.rotation.y = scYaw;
-        scene.add(post);
-      }
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 9.8), scBeaconMat);
-      topBar.position.set(endPt.x, 4.15, endPt.z); topBar.rotation.y = scYaw; scene.add(topBar);
-      if (gi === 0){
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.35), scSignMat);
-        sign.position.set(endPt.x, 3.65, endPt.z);
-        sign.rotation.y = scYaw - Math.PI / 2;
-        scene.add(sign);
+      const aw = new THREE.Mesh(new THREE.BoxGeometry(alleyWallLen, 5.8, 1.8), alleyWallMat);
+      aw.position.set(mid.x + perp.x * s * 5.65, 2.9, mid.z + perp.z * s * 5.65);
+      aw.rotation.y = scYaw;
+      scene.add(aw);
+      // Horizontal rooftop coping beam & dim warm sodium alley sconces
+      for (const frac of [-0.32, 0.0, 0.32]){
+        const lx = mid.x + uDir.x * (alleyWallLen * frac) + perp.x * s * 4.68;
+        const lz = mid.z + uDir.z * (alleyWallLen * frac) + perp.z * s * 4.68;
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.14), alleyLampMat);
+        lamp.position.set(lx, 4.1, lz);
+        lamp.rotation.y = scYaw;
+        scene.add(lamp);
       }
     }
-
-    // Breakable hazard barrels + cones placed 8.5m INSIDE the shortcut mouth (100% off main highway!)
-    for (let k = -2; k <= 2; k++){
-      const bx = pIn.x + uDir.x * 8.5 + perp.x * k * 1.55;
-      const bz = pIn.z + uDir.z * 8.5 + perp.z * k * 1.55;
-      const isBarrel = (k % 2 === 0);
-      const m = new THREE.Mesh(isBarrel ? barrelGeo : coneGeo, isBarrel ? barrelMat : coneMat);
-      const h0 = isBarrel ? 0.56 : 0.48;
-      m.position.set(bx, h0, bz);
-      scene.add(m);
-      breakables.push({ mesh: m, ox: bx, oz: bz, h0, x: bx, y: h0, z: bz, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, hit: false, isShortcut: true });
+    // Overhead industrial steel pipes & cross-beams spanning high across the dark alley for claustrophobic depth!
+    for (const frac of [-0.34, 0.0, 0.34]){
+      const ox = mid.x + uDir.x * (alleyWallLen * frac);
+      const oz = mid.z + uDir.z * (alleyWallLen * frac);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 10.6), pipeMat);
+      beam.position.set(ox, 5.15, oz); beam.rotation.y = scYaw; scene.add(beam);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 10.4, 8), pipeMat);
+      pipe.position.set(ox + uDir.x * 0.55, 4.85, oz + uDir.z * 0.55);
+      pipe.rotation.order = 'YXZ'; pipe.rotation.y = scYaw; pipe.rotation.x = Math.PI / 2;
+      scene.add(pipe);
     }
-    shortcuts.push({ def, pIn, pOut, dir: uDir, perp, len, triggered: false, cool: 0 });
+
+    // Reflective Midnight Rain Puddles inside the alley + subtle damp entrance sheen (splashes water & induces wet hydroplane slip!)
+    const puddleSpecs = [
+      { d: 11.5, lat: -0.9, rx: 4.8, rz: 3.1 },
+      { d: len * 0.34, lat: 1.2, rx: 6.2, rz: 3.8 },
+      { d: len * 0.56, lat: -1.1, rx: 6.6, rz: 4.0 },
+      { d: len * 0.78, lat: 0.8, rx: 5.4, rz: 3.4 }
+    ];
+    for (const ps of puddleSpecs){
+      if (ps.d > len - 10) continue;
+      const px = pIn.x + uDir.x * ps.d + perp.x * ps.lat;
+      const pz = pIn.z + uDir.z * ps.d + perp.z * ps.lat;
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(ps.rx * 2, ps.rz * 2), puddleMat);
+      pm.position.set(px, 0.008, pz);
+      pm.rotation.order = 'YXZ'; pm.rotation.y = scYaw + (ps.lat * 0.18); pm.rotation.x = -Math.PI / 2;
+      scene.add(pm);
+      alleyPuddles.push({ x: px, z: pz, rad: Math.max(ps.rx, ps.rz) * 0.62 });
+    }
+
+    // HIGH-RISK SOLID SLALOM OBSTACLES inside the alley (staggered Left / Right steel columns & heavy industrial dumpsters — clip one and you SLAM!)
+    const scObj = { def, pIn, pOut, dir: uDir, perp, len, active: false, clean: true, cool: 0 };
+    const slalomSpecs = [
+      { frac: 0.32, lat: -2.05, kind: 'dumpster' },
+      { frac: 0.52, lat:  2.05, kind: 'pillar'   },
+      { frac: 0.72, lat: -1.95, kind: 'dumpster' }
+    ];
+    for (const hs of slalomSpecs){
+      const hx = pIn.x + uDir.x * (len * hs.frac) + perp.x * hs.lat;
+      const hz = pIn.z + uDir.z * (len * hs.frac) + perp.z * hs.lat;
+      if (hs.kind === 'pillar'){
+        const grp = new THREE.Group();
+        grp.position.set(hx, 0, hz); grp.rotation.y = scYaw;
+        const col = new THREE.Mesh(new THREE.BoxGeometry(1.15, 5.2, 1.15), hazardSteelMat);
+        col.position.y = 2.6; grp.add(col);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.85, 1.24), hazardStripeMat);
+        band.position.y = 1.05; grp.add(band);
+        scene.add(grp);
+        alleyHazards.push({ sc: scObj, x: hx, z: hz, rad: 0.85, hitCool: 0 });
+      } else {
+        const grp = new THREE.Group();
+        grp.position.set(hx, 0, hz); grp.rotation.y = scYaw;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.42, 1.55), dumpsterMat);
+        body.position.y = 0.71; grp.add(body);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.14, 1.65), hazardSteelMat);
+        lid.position.y = 1.46; grp.add(lid);
+        const warn = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.30, 1.60), hazardStripeMat);
+        warn.position.y = 0.45; grp.add(warn);
+        scene.add(grp);
+        alleyHazards.push({ sc: scObj, x: hx, z: hz, rad: 1.25, hitCool: 0 });
+      }
+    }
+
+    // Realistic smashable roadwork barricades at entrance (+7.5m) AND exit (-7.5m), plus an END-OF-SHORTCUT GAP-JUMP RAMP on West Loop Alley!
+    const isGapAlley = (def.name === 'West Loop Alley');
+    for (const distAlong of (isGapAlley ? [7.5, len - 6.5] : [7.5, len - 7.5])){
+      for (let k = -2; k <= 2; k++){
+        const bx = pIn.x + uDir.x * distAlong + perp.x * k * 1.48;
+        const bz = pIn.z + uDir.z * distAlong + perp.z * k * 1.48;
+        let geo, mat, h0;
+        if (k === 0){ geo = crateGeo; mat = crateMat; h0 = 0.42; }
+        else if (Math.abs(k) === 2){ geo = barrelGeo; mat = barrelMat; h0 = 0.54; }
+        else { geo = coneGeo; mat = coneMat; h0 = 0.44; }
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(bx, h0, bz);
+        if (k === 0) m.rotation.y = scYaw + Math.PI / 2;
+        scene.add(m);
+        breakables.push({ mesh: m, ox: bx, oz: bz, h0, x: bx, y: h0, z: bz, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, hit: false, isShortcut: true });
+      }
+    }
+
+    // Signature End-of-Shortcut Jump Ramp on West Loop Alley: carry speed past the puddles & dumpsters to clear the high exit jump!
+    if (isGapAlley){
+      const rStart = len - 27.0, rEnd = len - 13.0, rLen = rEnd - rStart, rH = 3.5;
+      const rMidD = (rStart + rEnd) * 0.5;
+      const rx0 = pIn.x + uDir.x * rMidD, rz0 = pIn.z + uDir.z * rMidD;
+      const rPitch = Math.atan2(rH, rLen);
+      const rGrp = new THREE.Group();
+      rGrp.position.set(rx0, 0, rz0);
+      rGrp.rotation.y = scYaw;
+      const rDeck = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(rLen, rH), 0.35, 6.2), new THREE.MeshStandardMaterial({ color: '#272435', roughness: 0.72, metalness: 0.32 }));
+      rDeck.position.set(0, rH * 0.5, 0);
+      rDeck.rotation.z = rPitch;
+      rGrp.add(rDeck);
+      // Concrete support piers under ramp
+      const rPier = new THREE.Mesh(new THREE.BoxGeometry(2.2, rH, 5.8), bollardMat);
+      rPier.position.set(rLen * 0.38, rH * 0.5, 0);
+      rGrp.add(rPier);
+      for (const s of [-3.05, 3.05]){
+        const rEdge = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(rLen, rH), 0.14, 0.14), new THREE.MeshBasicMaterial({ color: '#f5b841' }));
+        rEdge.position.set(0, rH * 0.5 + 0.22, s);
+        rEdge.rotation.z = rPitch;
+        rGrp.add(rEdge);
+      }
+      scene.add(rGrp);
+
+      // High-altitude rooftop target archway hovering above the alley exit (clear it high -> +900 ALLEY LEAP + slingshot! Fall short -> land back on main road!)
+      const gX = pIn.x + uDir.x * (len - 2.0), gZ = pIn.z + uDir.z * (len - 2.0);
+      const gGrp = new THREE.Group();
+      gGrp.position.set(gX, 0, gZ); gGrp.rotation.y = scYaw;
+      for (const s of [-4.4, 4.4]){
+        const gp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 6.8, 0.42), pipeMat);
+        gp.position.set(0, 3.4, s); gGrp.add(gp);
+      }
+      const gBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 9.2), new THREE.MeshBasicMaterial({ color: '#c9a0ff' }));
+      gBar.position.set(0, 6.7, 0); gGrp.add(gBar);
+      const gLow = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 8.6), new THREE.MeshBasicMaterial({ color: '#f5b841' }));
+      gLow.position.set(0, 3.3, 0); gGrp.add(gLow);
+      scene.add(gGrp);
+
+      alleyJumps.push({ sc: scObj, rStart, rEnd, rH, gateProj: len - 2.0, minClearY: 3.1, launched: false, cool: 0 });
+    }
+    shortcuts.push(scObj);
   }
 
   // Roadwork barrel chicanes & apex cones scattered along the main 3.5 km circuit
@@ -1159,6 +1548,7 @@ const drones = [];
     dm.position.set(f.pt.x + f.right.x * side * (HALF_W - 1.6), 8.42, f.pt.z + f.right.z * side * (HALF_W - 1.6));
     dm.updateMatrix(); headsIM.setMatrixAt(i, dm.matrix);
   });
+  polesIM.frustumCulled = false; armsIM.frustumCulled = false; headsIM.frustumCulled = false;
   scene.add(polesIM, armsIM, headsIM);
 
   // 6. Start / Finish Steel Truss Gantry + Checkered Grid
@@ -1192,49 +1582,276 @@ const drones = [];
   // 7. Scattered Cheering Crowds across 16 viewing zones!
   buildScatteredCrowds(tunnelZones);
 
-  // 8. Illuminated Dark-Glass City Skyline — EXACT clearance checked against ALL 760 road samples AND all 3 shortcut alleys (ZERO clipping!)
+  // 8. Dense Street-Front Urban Architecture (Storefronts, Parking Decks, Skybridges, Trees) + Deep Obsidian Skyline!
+  function isFootprintClear(cx, cz, rad, roadMargin, scMargin){
+    const pad = HALF_W + rad + roadMargin;
+    for (let k = 0; k < SAMPLES; k++){
+      if (Math.hypot(cx - trackFrames[k].pt.x, cz - trackFrames[k].pt.z) < pad) return false;
+    }
+    for (const sc of shortcuts){
+      if (pointToSegDist(cx, cz, sc.pIn.x, sc.pIn.z, sc.pOut.x, sc.pOut.z) < rad + scMargin) return false;
+    }
+    return true;
+  }
+
+  // Exact oriented-box footprint clearance check (tests all 4 corners + 4 edge midpoints + center against ALL 760 road samples & shortcuts!)
+  function isOrientedBoxClear(cx, cz, w, d, tan, right, roadMargin, scMargin){
+    const hw = w * 0.5, hd = d * 0.5;
+    const pts = [
+      [cx, cz],
+      [cx + tan.x * hw + right.x * hd, cz + tan.z * hw + right.z * hd],
+      [cx + tan.x * hw - right.x * hd, cz + tan.z * hw - right.z * hd],
+      [cx - tan.x * hw + right.x * hd, cz - tan.z * hw + right.z * hd],
+      [cx - tan.x * hw - right.x * hd, cz - tan.z * hw - right.z * hd],
+      [cx + right.x * hd, cz + right.z * hd],
+      [cx - right.x * hd, cz - right.z * hd],
+      [cx + tan.x * hw, cz + tan.z * hw],
+      [cx - tan.x * hw, cz - tan.z * hw]
+    ];
+    const rPad = HALF_W + roadMargin;
+    for (const [px, pz] of pts){
+      for (let k = 0; k < SAMPLES; k++){
+        if (Math.hypot(px - trackFrames[k].pt.x, pz - trackFrames[k].pt.z) < rPad) return false;
+      }
+      for (const sc of shortcuts){
+        if (pointToSegDist(px, pz, sc.pIn.x, sc.pIn.z, sc.pOut.x, sc.pOut.z) < scMargin) return false;
+      }
+    }
+    return true;
+  }
+
+  // 8a. Continuous 3D Multi-Tier Street-Front Architecture (Storefronts with Canopies, Pilasters, Rooftop Cornices, Setback Penthouses, HVAC Units & Projecting Blade Signs!)
+  const sfTex = makeStorefrontTextures();
+  const sfMat = new THREE.MeshStandardMaterial({
+    map: sfTex.map, color: '#6b6782', emissiveMap: sfTex.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.96,
+    roughnessMap: sfTex.roughnessMap, bumpMap: sfTex.bumpMap, bumpScale: 0.22,
+    roughness: 0.85, metalness: 0.24, envMapIntensity: 0.24
+  });
+  const pkTex = makeParkingDeckTextures();
+  const pkMat = new THREE.MeshStandardMaterial({
+    map: pkTex.map, color: '#78748c', emissiveMap: pkTex.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.88,
+    bumpMap: pkTex.bumpMap, bumpScale: 0.28,
+    roughness: 0.84, metalness: 0.12, envMapIntensity: 0.12
+  });
+  const archTrimMat = new THREE.MeshStandardMaterial({ color: '#1b1927', roughness: 0.65, metalness: 0.35 });
+  const canopyGlowMat = new THREE.MeshBasicMaterial({ color: '#ffe1bc' });
+  const bladeTex = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 192;
+    const g = c.getContext('2d');
+    g.fillStyle = '#120f1c'; g.fillRect(0, 0, 64, 192);
+    g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 4; g.strokeRect(5, 5, 54, 182);
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    for (let y = 20; y < 164; y += 26){
+      g.fillRect(16, y, 32, 6);
+      g.fillRect(22, y + 9, 20, 4);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const bladeMat = new THREE.MeshBasicMaterial({ map: bladeTex, color: '#ffffff' });
+
+  const sfPlacements = [], pkPlacements = [], treePlacements = [];
+  const trimBoxes = [], canopyLights = [], bladeSigns = [];
+  const bladePalette = [new THREE.Color('#c9a0ff'), new THREE.Color('#ffcf96'), new THREE.Color('#b8d4ff'), new THREE.Color('#ff6ea8')];
+
+  for (const side of [-1, 1]){
+    for (let i = 0; i < SAMPLES; i += 4){
+      const u = i / SAMPLES;
+      if (tunnelZones.some(([a, b]) => u >= a - 0.006 && u <= b + 0.006)) continue;
+      if ((u >= 0.304 && u <= 0.328) || (u >= 0.428 && u <= 0.454)) continue;
+      if (isShortcutOpening(u, side, 0.0032)) continue;
+      const f = trackFrames[i];
+      const yaw = Math.atan2(-f.tan.z, f.tan.x);
+
+      // Leave modest open viewing plazas directly behind crowd bays; place trees in occasional gaps for urban rhythm
+      const inCrowd = isCrowdBay(u, side);
+      const seed = (i * 31 + (side > 0 ? 17 : 7)) % 100;
+      if (!inCrowd && seed < 14){
+        const tx = f.pt.x + f.right.x * side * (HALF_W + 3.1);
+        const tz = f.pt.z + f.right.z * side * (HALF_W + 3.1);
+        if (isFootprintClear(tx, tz, 1.2, 1.8, 7.5)) treePlacements.push({ x: tx, z: tz, s: 0.85 + (seed % 5) * 0.12 });
+        continue;
+      }
+
+      const isParking = (seed % 3 === 0);
+      const w = 15.0 + (seed % 6) * 1.4;
+      const d = 9.5 + ((seed * 3) % 5) * 1.4;
+      const h = isParking ? (11 + (seed % 4) * 3.4) : (14 + (seed % 9) * 2.6);
+      const setback = inCrowd ? (HALF_W + 5.8 + d * 0.5) : (HALF_W + 4.0 + d * 0.5);
+      const bx = f.pt.x + f.right.x * side * setback;
+      const bz = f.pt.z + f.right.z * side * setback;
+      if (!isOrientedBoxClear(bx, bz, w, d, f.tan, f.right, 3.2, 6.8)) continue;
+
+      const b = { x: bx, z: bz, w, h, d, yaw };
+      (isParking ? pkPlacements : sfPlacements).push(b);
+
+      // Add real 3D architectural relief to EVERY building (parapet cornice, setback rooftop penthouse, HVAC units, street pilasters, canopy overhang & projecting blade sign!)
+      const faceDir = -side; // points from building center toward the street!
+      const frontDist = d * 0.5;
+
+      // 1. Rooftop parapet cornice overhang
+      trimBoxes.push({ x: bx, y: h + 0.15, z: bz, w: w + 0.75, h: 0.65, d: d + 0.75, yaw });
+
+      // 2. Stepped upper architectural setback tier + rooftop mechanical HVAC penthouse
+      if (seed % 2 === 0){
+        const phH = 3.2 + (seed % 5) * 1.4;
+        trimBoxes.push({ x: bx - f.right.x * faceDir * 1.0, y: h + phH * 0.5, z: bz - f.right.z * faceDir * 1.0, w: w * 0.62, h: phH, d: d * 0.58, yaw });
+      } else {
+        trimBoxes.push({ x: bx + f.tan.x * (w * 0.22), y: h + 1.15, z: bz + f.tan.z * (w * 0.22), w: 3.4, h: 2.1, d: 2.8, yaw });
+        trimBoxes.push({ x: bx - f.tan.x * (w * 0.24), y: h + 0.75, z: bz - f.tan.z * (w * 0.24), w: 2.2, h: 1.3, d: 2.0, yaw });
+      }
+
+      // 3. Three vertical 3D structural pilasters protruding from the street-facing facade (breaks flat wall silhouette!)
+      for (const pFrac of [-0.46, 0.0, 0.46]){
+        const px = bx + f.tan.x * (w * pFrac) + f.right.x * faceDir * (frontDist + 0.18);
+        const pz = bz + f.tan.z * (w * pFrac) + f.right.z * faceDir * (frontDist + 0.18);
+        trimBoxes.push({ x: px, y: h * 0.5, z: pz, w: 0.85, h: h + 0.4, d: 0.58, yaw });
+      }
+
+      // 4. Street-level 3D overhanging storefront canopy + recessed warm under-canopy light strip!
+      if (!isParking){
+        const cx = bx + f.right.x * faceDir * (frontDist + 0.72);
+        const cz = bz + f.right.z * faceDir * (frontDist + 0.72);
+        trimBoxes.push({ x: cx, y: 4.35, z: cz, w: w * 0.92, h: 0.36, d: 1.55, yaw });
+        canopyLights.push({ x: cx, y: 4.14, z: cz, w: w * 0.82, h: 0.08, d: 0.22, yaw });
+
+        // 5. Projecting vertical blade sign on select storefront corners (authentic Tokyo midnight street depth!)
+        if (seed % 5 === 1){
+          const sx = bx + f.tan.x * (w * 0.36) + f.right.x * faceDir * (frontDist + 0.75);
+          const sz = bz + f.tan.z * (w * 0.36) + f.right.z * faceDir * (frontDist + 0.75);
+          bladeSigns.push({ x: sx, y: 7.4, z: sz, w: 0.18, h: 3.4, d: 1.25, yaw, col: bladePalette[seed % bladePalette.length] });
+        }
+      }
+    }
+  }
+
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  if (sfPlacements.length){
+    const sfIM = new THREE.InstancedMesh(unitBox, sfMat, sfPlacements.length);
+    sfPlacements.forEach((b, idx) => {
+      dm.position.set(b.x, b.h * 0.5 - 0.15, b.z);
+      dm.rotation.set(0, b.yaw, 0);
+      dm.scale.set(b.w, b.h, b.d);
+      dm.updateMatrix();
+      sfIM.setMatrixAt(idx, dm.matrix);
+    });
+    sfIM.frustumCulled = false;
+    scene.add(sfIM);
+  }
+  if (pkPlacements.length){
+    const pkIM = new THREE.InstancedMesh(unitBox, pkMat, pkPlacements.length);
+    pkPlacements.forEach((b, idx) => {
+      dm.position.set(b.x, b.h * 0.5 - 0.15, b.z);
+      dm.rotation.set(0, b.yaw, 0);
+      dm.scale.set(b.w, b.h, b.d);
+      dm.updateMatrix();
+      pkIM.setMatrixAt(idx, dm.matrix);
+    });
+    pkIM.frustumCulled = false;
+    scene.add(pkIM);
+  }
+  if (trimBoxes.length){
+    const trimIM = new THREE.InstancedMesh(unitBox, archTrimMat, trimBoxes.length);
+    trimBoxes.forEach((t, idx) => {
+      dm.position.set(t.x, t.y, t.z); dm.rotation.set(0, t.yaw, 0); dm.scale.set(t.w, t.h, t.d); dm.updateMatrix();
+      trimIM.setMatrixAt(idx, dm.matrix);
+    });
+    trimIM.frustumCulled = false;
+    scene.add(trimIM);
+  }
+  if (canopyLights.length){
+    const canIM = new THREE.InstancedMesh(unitBox, canopyGlowMat, canopyLights.length);
+    canopyLights.forEach((c, idx) => {
+      dm.position.set(c.x, c.y, c.z); dm.rotation.set(0, c.yaw, 0); dm.scale.set(c.w, c.h, c.d); dm.updateMatrix();
+      canIM.setMatrixAt(idx, dm.matrix);
+    });
+    canIM.frustumCulled = false;
+    scene.add(canIM);
+  }
+  if (bladeSigns.length){
+    const bladeIM = new THREE.InstancedMesh(unitBox, bladeMat, bladeSigns.length);
+    bladeSigns.forEach((s, idx) => {
+      dm.position.set(s.x, s.y, s.z); dm.rotation.set(0, s.yaw, 0); dm.scale.set(s.w, s.h, s.d); dm.updateMatrix();
+      bladeIM.setMatrixAt(idx, dm.matrix);
+      bladeIM.setColorAt(idx, s.col);
+    });
+    bladeIM.instanceColor.needsUpdate = true;
+    bladeIM.frustumCulled = false;
+    scene.add(bladeIM);
+  }
+  if (treePlacements.length){
+    const trunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 3.0, 6), new THREE.MeshStandardMaterial({ color: '#261e1c', roughness: 0.92 }), treePlacements.length);
+    const crownIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.75, 0), new THREE.MeshStandardMaterial({ color: '#14221f', roughness: 0.88, metalness: 0.04 }), treePlacements.length);
+    treePlacements.forEach((t, idx) => {
+      dm.position.set(t.x, 1.5 * t.s, t.z); dm.rotation.set(0, idx * 1.1, 0); dm.scale.set(t.s, t.s, t.s); dm.updateMatrix();
+      trunkIM.setMatrixAt(idx, dm.matrix);
+      dm.position.set(t.x, 3.8 * t.s, t.z); dm.scale.set(t.s * 1.05, t.s * 1.2, t.s * 1.05); dm.updateMatrix();
+      crownIM.setMatrixAt(idx, dm.matrix);
+    });
+    trunkIM.frustumCulled = false; crownIM.frustumCulled = false;
+    scene.add(trunkIM, crownIM);
+  }
+
+  // 8b. Two Architectural Enclosed Pedestrian Skybridges spanning high above outdoor straights (0.435 replaced by Route C Rooftop Building!)
+  const bridgeBodyMat = new THREE.MeshStandardMaterial({ color: '#1d1b29', roughness: 0.62, metalness: 0.42 });
+  const bridgeGlassMat = new THREE.MeshBasicMaterial({ color: '#dcd2f8' });
+  for (const bu of [0.145, 0.875]){
+    const bf = getFrameAtU(bu);
+    const og = new THREE.Group();
+    og.position.copy(bf.pt);
+    og.rotation.y = Math.atan2(-bf.tan.z, bf.tan.x);
+    for (const s of [-1, 1]){
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 10.4, 2.2), bridgeBodyMat);
+      pier.position.set(0, 5.2, s * (HALF_W + 2.8));
+      og.add(pier);
+    }
+    const span = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, ROAD_W + 8.6), bridgeBodyMat);
+    span.position.set(0, 9.8, 0);
+    og.add(span);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.95, ROAD_W + 5.8), bridgeGlassMat);
+    win.position.set(0, 9.85, 0);
+    og.add(win);
+    scene.add(og);
+  }
+
+  // 8c. Deep Illuminated Obsidian-Glass City Skyline rising behind the street-front architecture!
   const cityTexs = makeSkyscraperTextures();
   const cityMat = new THREE.MeshStandardMaterial({
-    map: cityTexs.map, emissiveMap: cityTexs.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.92,
-    roughness: 0.28, metalness: 0.62, envMapIntensity: 0.35
+    map: cityTexs.map, color: '#58546e', emissiveMap: cityTexs.emissiveMap, emissive: '#ffffff', emissiveIntensity: 1.05,
+    roughness: 0.56, metalness: 0.18, envMapIntensity: 0.12
   });
-  const BLDG_N = 180;
-  const bldgs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cityMat, BLDG_N);
+  const BLDG_N = 190;
+  const bldgs = new THREE.InstancedMesh(unitBox, cityMat, BLDG_N);
+  const bldgCrowns = new THREE.InstancedMesh(unitBox, cityMat, BLDG_N);
   const beacons = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 6, 6), new THREE.MeshBasicMaterial({ color: '#ff2b60' }), BLDG_N);
   for (let i = 0; i < BLDG_N; i++){
     const f = trackFrames[Math.floor((i / BLDG_N) * SAMPLES)];
     const side = (i % 2 === 0) ? 1 : -1;
-    const dist = HALF_W + 28 + ((i * 37) % 110);
-    const w = 12 + ((i * 17) % 18);
-    const d = 12 + ((i * 23) % 18);
-    const h = 28 + ((i * 47) % 92);
+    const dist = HALF_W + 30 + ((i * 37) % 112);
+    const w = 14 + ((i * 17) % 18);
+    const d = 14 + ((i * 23) % 18);
+    const h = 34 + ((i * 47) % 98);
     const bx = f.pt.x + f.right.x * side * dist;
     const bz = f.pt.z + f.right.z * side * dist;
     const bRad = Math.hypot(w * 0.5, d * 0.5);
-    let clear = true;
-    const pad = HALF_W + bRad + 14;
-    // Check EVERY SINGLE track sample (no skipping!) so no building can EVER touch the road or tunnel!
-    for (let k = 0; k < SAMPLES; k++){
-      if (Math.hypot(bx - trackFrames[k].pt.x, bz - trackFrames[k].pt.z) < pad){ clear = false; break; }
-    }
-    if (clear){
-      for (const sc of shortcuts){
-        if (pointToSegDist(bx, bz, sc.pIn.x, sc.pIn.z, sc.pOut.x, sc.pOut.z) < bRad + 16){ clear = false; break; }
-      }
-    }
-    if (!clear){
+    if (!isFootprintClear(bx, bz, bRad, 15, 16)){
       dm.position.set(0, -300, 0); dm.scale.set(0.01, 0.01, 0.01); dm.updateMatrix();
-      bldgs.setMatrixAt(i, dm.matrix); beacons.setMatrixAt(i, dm.matrix);
+      bldgs.setMatrixAt(i, dm.matrix); bldgCrowns.setMatrixAt(i, dm.matrix); beacons.setMatrixAt(i, dm.matrix);
       continue;
     }
-    dm.position.set(bx, h * 0.5 - 0.2, bz); dm.scale.set(w, h, d); dm.rotation.set(0, (i * 0.73) % 3.14, 0); dm.updateMatrix();
+    const ry = (i * 0.73) % 3.14;
+    dm.position.set(bx, h * 0.5 - 0.2, bz); dm.scale.set(w, h, d); dm.rotation.set(0, ry, 0); dm.updateMatrix();
     bldgs.setMatrixAt(i, dm.matrix);
-    dm.position.set(bx, h + 0.3, bz); dm.scale.set(1, 1, 1); dm.rotation.set(0, 0, 0); dm.updateMatrix();
+    // Stepped upper crown tier on skyscrapers so skyline silhouette has architectural depth!
+    const crH = 8 + (i % 7) * 3.2;
+    dm.position.set(bx, h + crH * 0.5 - 0.3, bz); dm.scale.set(w * 0.62, crH, d * 0.62); dm.rotation.set(0, ry, 0); dm.updateMatrix();
+    bldgCrowns.setMatrixAt(i, dm.matrix);
+    dm.position.set(bx, h + crH + 0.3, bz); dm.scale.set(1, 1, 1); dm.rotation.set(0, 0, 0); dm.updateMatrix();
     beacons.setMatrixAt(i, dm.matrix);
   }
-  scene.add(bldgs, beacons);
+  bldgs.frustumCulled = false; bldgCrowns.frustumCulled = false; beacons.frustumCulled = false;
+  scene.add(bldgs, bldgCrowns, beacons);
 
-  // 9. Chevron Boost Pads (8 strategic corner-exit pads)
+  // 9. Chevron Boost Pads (ground corner-exit pads + elevated rooftop skyway pads!)
   const boostTex = (() => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 128;
     const g = c.getContext('2d');
@@ -1242,55 +1859,238 @@ const drones = [];
     for (const x of [48, 122, 196]){ g.beginPath(); g.moveTo(x - 24, 24); g.lineTo(x + 16, 64); g.lineTo(x - 24, 104); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  for (const [bu, lat] of [[0.08, 0], [0.24, 3.0], [0.38, -2.5], [0.51, 0], [0.63, 2.8], [0.77, 0], [0.93, -2.0]]){
+  const boostPadMat = new THREE.MeshBasicMaterial({ map: boostTex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  function addBoostPad(bu, lat, y0 = 0){
     const f = getFrameAtU(bu);
-    const pad = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.4, 3.2),
-      new THREE.MeshBasicMaterial({ map: boostTex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
-    );
-    pad.position.set(f.pt.x + f.right.x * lat, 0.04, f.pt.z + f.right.z * lat);
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), boostPadMat);
+    pad.position.set(f.pt.x + f.right.x * lat, y0 + 0.05, f.pt.z + f.right.z * lat);
     pad.rotation.order = 'YXZ'; pad.rotation.y = Math.atan2(-f.tan.z, f.tan.x); pad.rotation.x = -Math.PI / 2;
     scene.add(pad);
-    boostPads.push({ mesh: pad, x: pad.position.x, z: pad.position.z, cool: 0 });
+    boostPads.push({ mesh: pad, x: pad.position.x, y: y0, z: pad.position.z, cool: 0 });
+  }
+  for (const [bu, lat] of [[0.08, 0], [0.24, 3.0], [0.38, -2.5], [0.51, 0], [0.63, 2.8], [0.77, 0], [0.93, -2.0]]){
+    addBoostPad(bu, lat, 0);
   }
 
-  // 10. Two Realistic Low-Profile 6-Degree Jump Ramps (~1.2m peak air!)
-  const rampMat = new THREE.MeshStandardMaterial({ color: '#272534', roughness: 0.68, metalness: 0.42 });
-  for (const ru of [0.355, 0.815]){
-    const rf = getFrameAtU(ru);
-    const rg = new THREE.Group();
-    rg.position.copy(rf.pt);
-    rg.rotation.y = Math.atan2(-rf.tan.z, rf.tan.x);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.24, 6.0), rampMat);
-    deck.position.set(0, 0.36, 0); deck.rotation.z = 0.095; rg.add(deck);
-    for (const rz of [-3.0, 3.0]){
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: '#c9a0ff' }));
-      edge.position.set(0, 0.48, rz); edge.rotation.z = 0.095; rg.add(edge);
+  // 10. ELEVATION SHORTCUTS: Over-Tunnel Rooftop Skyways + High-Risk GAP-JUMP Over Building + Rooftop Obstacle Slaloms!
+  const skyDeckMat = new THREE.MeshStandardMaterial({
+    map: asp.map, roughnessMap: asp.roughnessMap, color: '#8d88a0',
+    roughness: 0.84, metalness: 0.16, envMapIntensity: 0.42, side: THREE.DoubleSide
+  });
+  const skySoffitMat = new THREE.MeshStandardMaterial({ color: '#1b1826', roughness: 0.78, metalness: 0.30, side: THREE.DoubleSide });
+  const skyRailGlassMat = new THREE.MeshStandardMaterial({ color: '#26203a', roughness: 0.25, metalness: 0.65, transparent: true, opacity: 0.58, side: THREE.DoubleSide });
+  const skyTrimAmberMat = new THREE.MeshBasicMaterial({ color: '#f5b841' });
+  const skyTrimLilacMat = new THREE.MeshBasicMaterial({ color: '#c9a0ff' });
+  const hvacMat = new THREE.MeshStandardMaterial({ color: '#2b2938', roughness: 0.68, metalness: 0.45 });
+  const hvacVentMat = new THREE.MeshStandardMaterial({ color: '#12101a', roughness: 0.82, metalness: 0.2 });
+
+  function addElevatedDeck(spec){
+    const segs = Math.max(10, Math.round((spec.u1 - spec.u0) * SAMPLES * 1.4));
+    const topPos = [], topUvs = [], topIdx = [];
+    const botPos = [], botIdx = [];
+    const railLPos = [], railRPos = [], railIdx = [];
+    const thick = spec.thick || 0.75;
+    let distAcc = 0, prevPt = null;
+
+    for (let k = 0; k <= segs; k++){
+      const t = k / segs;
+      const u = spec.u0 + (spec.u1 - spec.u0) * t;
+      const f = getFrameAtU(u);
+      const { y, lat, hw } = evalDeckProfile(spec, t);
+      if (prevPt) distAcc += f.pt.distanceTo(prevPt);
+      prevPt = f.pt;
+
+      const lx = f.pt.x + f.right.x * (lat - hw), lz = f.pt.z + f.right.z * (lat - hw);
+      const rx = f.pt.x + f.right.x * (lat + hw), rz = f.pt.z + f.right.z * (lat + hw);
+      topPos.push(lx, y, lz, rx, y, rz);
+      topUvs.push(0.14, distAcc / 14, 0.86, distAcc / 14);
+      const yb = Math.max(-0.2, y - thick);
+      botPos.push(lx, yb, lz, rx, yb, rz);
+
+      if (spec.hasRails){
+        const rTaper = (spec.y0 < 0.2 && t < 0.12) ? (0.2 + (t / 0.12) * 0.8) : (spec.y1 < 0.2 && t > 0.88) ? (0.2 + ((1 - t) / 0.12) * 0.8) : 1.0;
+        const rH = 1.05 * rTaper;
+        railLPos.push(lx, y, lz, lx, y + rH, lz);
+        railRPos.push(rx, y, rz, rx, y + rH, rz);
+      }
+      if (k < segs){
+        const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+        topIdx.push(a, b, c, b, d, c);
+        botIdx.push(a, c, b, b, c, d);
+        if (spec.hasRails) railIdx.push(a, b, c, b, d, c);
+      }
     }
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.12, 10, 36), new THREE.MeshBasicMaterial({ color: '#ff3d9a' }));
-    ring.rotation.y = Math.PI / 2; ring.position.set(8.2, 2.25, 0); rg.add(ring);
-    scene.add(rg);
-    ramps.push({ frame: rf, pos: rf.pt.clone(), ringPos: rf.pt.clone().addScaledVector(rf.tan, 8.2), ringCool: 0 });
+
+    const mkMesh = (pArr, iArr, mat, uvArr) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pArr, 3));
+      if (uvArr) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+      g.setIndex(iArr); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat);
+      scene.add(m);
+      return m;
+    };
+    mkMesh(topPos, topIdx, skyDeckMat, topUvs);
+    mkMesh(botPos, botIdx, skySoffitMat);
+
+    // Side structural fascias & sleek illuminated rooftop safety railings
+    if (spec.hasRails){
+      mkMesh(railLPos, railIdx, skyRailGlassMat);
+      mkMesh(railRPos, railIdx, skyRailGlassMat);
+      const trimMat = spec.accent === 'amber' ? skyTrimAmberMat : skyTrimLilacMat;
+      for (const s of [-1, 1]){
+        const pts = [];
+        for (let k = 0; k <= segs; k += 2){
+          const t = k / segs;
+          const f = getFrameAtU(spec.u0 + (spec.u1 - spec.u0) * t);
+          const { y, lat, hw } = evalDeckProfile(spec, t);
+          pts.push(new THREE.Vector3(f.pt.x + f.right.x * (lat + s * hw), y + 1.06, f.pt.z + f.right.z * (lat + s * hw)));
+        }
+        if (pts.length >= 2) scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false), segs, 0.065, 5, false), trimMat));
+      }
+    }
+
+    // Concrete bridge piers strictly on the outer shoulder (NEVER inside the ground highway driving lanes!)
+    if (spec.piers){
+      for (let k = 1; k < spec.piers; k++){
+        const t = k / spec.piers;
+        const f = getFrameAtU(spec.u0 + (spec.u1 - spec.u0) * t);
+        const { y, lat, hw } = evalDeckProfile(spec, t);
+        if (y < 1.8) continue;
+        const yaw = Math.atan2(-f.tan.z, f.tan.x);
+        const outerSide = lat >= 0 ? 1 : -1;
+        const pLat = lat + outerSide * (hw - 0.35);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, y, 1.1), skySoffitMat);
+        p.position.set(f.pt.x + f.right.x * pLat, y * 0.5 - 0.15, f.pt.z + f.right.z * pLat);
+        p.rotation.y = yaw;
+        scene.add(p);
+        // Horizontal cantilever crossbeam under the ramp deck supported by the outer pier
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, hw * 2), skySoffitMat);
+        cap.position.set(f.pt.x + f.right.x * lat, y - 0.55, f.pt.z + f.right.z * lat);
+        cap.rotation.y = yaw;
+        scene.add(cap);
+      }
+    }
+
+    // Subtle amber entrance arrows right before a ramp mouth so drivers spot elevation routes organically!
+    if (spec.entryChevron){
+      const f = getFrameAtU(spec.u0 - 0.0018);
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.8), new THREE.MeshBasicMaterial({ map: boostTex, color: '#f5b841', transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }));
+      pad.position.set(f.pt.x + f.right.x * spec.lat0, 0.045, f.pt.z + f.right.z * spec.lat0);
+      pad.rotation.order = 'YXZ'; pad.rotation.y = Math.atan2(-f.tan.z, f.tan.x); pad.rotation.x = -Math.PI / 2;
+      scene.add(pad);
+    }
+
+    const deckObj = Object.assign({ cool: 0, launched: false }, spec);
+    elevDecks.push(deckObj);
+    return deckObj;
   }
 
-  // 11. Sweeping Security Patrol Drones across straights
-  const droneGeo = new THREE.OctahedronGeometry(1.05, 0);
-  const droneMat = new THREE.MeshStandardMaterial({ color: '#1b0714', emissive: '#ff2068', emissiveIntensity: 1.35, roughness: 0.22, metalness: 0.72 });
-  const droneRingGeo = new THREE.TorusGeometry(1.45, 0.07, 8, 24);
-  const droneRingMat = new THREE.MeshBasicMaterial({ color: '#ff3d9a' });
-  for (const [du, spd, phase] of [
-    [0.09, 1.35, 0], [0.29, 1.55, 1.8], [0.49, 1.45, 3.6], [0.59, 1.65, 0.9], [0.71, 1.5, 2.7], [0.95, 1.4, 4.4]
-  ]){
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(droneGeo, droneMat);
-    const ring = new THREE.Mesh(droneRingGeo, droneRingMat); ring.rotation.x = Math.PI / 2;
-    g.add(body, ring); scene.add(g);
-    drones.push({ group: g, u: du, f: getFrameAtU(du), spd, phase, deadT: 0, x: 0, z: 0 });
+  // Helper: Add detailed 3D rooftop HVAC chiller / vent slalom obstacles ON TOP of elevated decks!
+  function addRooftopObstacle(u, lat, deckY, kind = 'hvac'){
+    const f = getFrameAtU(u);
+    const yaw = Math.atan2(-f.tan.z, f.tan.x);
+    const ox = f.pt.x + f.right.x * lat, oz = f.pt.z + f.right.z * lat;
+    const grp = new THREE.Group();
+    grp.position.set(ox, deckY, oz);
+    grp.rotation.y = yaw;
+    if (kind === 'hvac'){
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.35, 1.85), hvacMat);
+      box.position.y = 0.68; grp.add(box);
+      const fan1 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.18, 10), hvacVentMat);
+      fan1.position.set(-0.6, 1.42, 0); grp.add(fan1);
+      const fan2 = fan1.clone(); fan2.position.x = 0.6; grp.add(fan2);
+      const warn = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.24, 1.92), hazardStripeMat);
+      warn.position.y = 0.34; grp.add(warn);
+      rooftopHazards.push({ x: ox, y: deckY, z: oz, rad: 1.32, hitCool: 0 });
+    } else {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.6), hvacMat);
+      box.position.y = 0.8; grp.add(box);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.3, 8), pipeMat);
+      pipe.position.set(0.3, 1.6, 0); grp.add(pipe);
+      const warn = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 1.68), hazardStripeMat);
+      warn.position.y = 0.4; grp.add(warn);
+      rooftopHazards.push({ x: ox, y: deckY, z: oz, rad: 1.08, hitCool: 0 });
+    }
+    scene.add(grp);
   }
+
+  // Helper: Build rich multi-story 3D architectural building towers straddling both sides of the highway to support a Rooftop Building Bridge!
+  function buildStraddlingBuildingComplex(u0, u1, deckY){
+    const uMid = (u0 + u1) * 0.5;
+    const fMid = getFrameAtU(uMid);
+    const yaw = Math.atan2(-fMid.tan.z, fMid.tan.x);
+    const spanLen = (u1 - u0) * TRACK_LEN;
+    const grp = new THREE.Group();
+    grp.position.copy(fMid.pt);
+    grp.rotation.y = yaw;
+
+    // Left & right multi-story recessed architectural building towers strictly outside the highway walls (z = ±(HALF_W + 7.2))
+    for (const s of [-1, 1]){
+      const tw = spanLen + 8.0, td = 11.5, th = deckY + 14.5;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), sfMat);
+      tower.position.set(0, th * 0.5 - 0.15, s * (HALF_W + 7.2));
+      grp.add(tower);
+      // Lower concrete parking podium extending right up to highway curb edge (supports the rooftop deck!)
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(tw - 2.0, deckY, 4.2), pkMat);
+      pod.position.set(0, deckY * 0.5, s * (HALF_W + 2.4));
+      grp.add(pod);
+      // 3D rooftop cornice & protruding structural facade pilasters
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.8, 0.75, td + 0.8), archTrimMat);
+      cap.position.set(0, th + 0.2, s * (HALF_W + 7.2));
+      grp.add(cap);
+      // Glowing recessed underpass canopy strip illuminating the highway underneath!
+      const uGlow = new THREE.Mesh(new THREE.BoxGeometry(spanLen - 2, 0.18, 0.32), canopyGlowMat);
+      uGlow.position.set(0, deckY - 0.78, s * (HALF_W + 0.55));
+      grp.add(uGlow);
+    }
+    // Exposed steel under-deck bridge girder trusses spanning cleanly underneath the rooftop deck above the highway!
+    for (let k = -2; k <= 2; k++){
+      const bx = k * (spanLen * 0.22);
+      const girder = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, ROAD_W + 6.4), pipeMat);
+      girder.position.set(bx, deckY - 0.95, 0);
+      grp.add(girder);
+    }
+    scene.add(grp);
+  }
+
+  // ---- ROUTE A: OVER-TUNNEL 1 ROOFTOP SKYWAY (u = 0.024..0.105, y = 10.85m flush atop Tunnel 1 — open drop-off at exit!) ----
+  addElevatedDeck({ name: 'T1 Up-Ramp', u0: 0.024, u1: 0.045, lat0: 5.2, lat1: 3.4, hw0: 3.0, hw1: 4.8, y0: 0, y1: 10.85, ease: 'smooth', hasRails: true, accent: 'amber', piers: 5, entryChevron: true });
+  addElevatedDeck({ name: 'T1 Skyway',  u0: 0.045, u1: 0.105, lat0: 0.0, lat1: 0.0, hw0: 6.4, hw1: 6.4, y0: 10.85, y1: 10.85, ease: 'linear', hasRails: true, accent: 'lilac', rewardTag: 'SKYWAY! +550', rewardScore: 550, rewardNitro: 0.32 });
+  addBoostPad(0.075, 0, 10.85);
+  addRooftopObstacle(0.060, -2.6, 10.85, 'hvac');
+  addRooftopObstacle(0.088,  2.5, 10.85, 'vent');
+
+  // ---- ROUTE B: HIGH-RISK GAP-JUMP OVER BUILDING SHORTCUT (u = 0.292..0.3245, dead-straight 4.9deg — open rooftop drop-off!) ----
+  // Carry speed/Nitro off the Launch Ramp -> soar 32m across open air onto the y=5.2m Building Rooftop (+850 + slingshot!), then drop straight off the end!
+  // Don't jump high enough? Gravity drops you cleanly right back onto the main asphalt highway underneath!
+  addElevatedDeck({ name: 'Gap Launch', u0: 0.292, u1: 0.301, lat0: 0, lat1: 0, hw0: 3.6, hw1: 3.6, y0: 0, y1: 4.5, ease: 'linear', hasRails: true, accent: 'amber', kind: 'gap_launch', launchMult: 0.275, entryChevron: true });
+  addElevatedDeck({ name: 'Gap Rooftop', u0: 0.3095, u1: 0.3245, lat0: 0, lat1: 0, hw0: 5.4, hw1: 5.4, y0: 5.2, y1: 5.2, ease: 'linear', hasRails: true, accent: 'lilac', kind: 'gap_land', rewardTag: 'ROOFTOP GAP! +850', rewardScore: 850, rewardNitro: 0.45, slingshot: 1.8 });
+  buildStraddlingBuildingComplex(0.3095, 0.3245, 5.2);
+  addBoostPad(0.317, 0, 5.2);
+  addRooftopObstacle(0.314, -2.5, 5.2, 'hvac');
+  addRooftopObstacle(0.321,  2.4, 5.2, 'vent');
+
+  // ---- ROUTE C: NORTH BUILDING ROOFTOP EXPRESS & DROP-JUMP (u = 0.422..0.453, dead-straight 8.6deg!) ----
+  addElevatedDeck({ name: 'North Up',   u0: 0.422, u1: 0.432, lat0: -4.8, lat1: -2.0, hw0: 3.0, hw1: 4.6, y0: 0, y1: 6.4, ease: 'smooth', hasRails: true, accent: 'amber', piers: 3, entryChevron: true });
+  addElevatedDeck({ name: 'North Roof', u0: 0.432, u1: 0.450, lat0: 0.0, lat1: 0.0, hw0: 5.6, hw1: 5.6, y0: 6.4, y1: 6.4, ease: 'linear', hasRails: true, accent: 'lilac', rewardTag: 'ROOFTOP RUN! +600', rewardScore: 600, rewardNitro: 0.32 });
+  addElevatedDeck({ name: 'North Drop', u0: 0.450, u1: 0.4535, lat0: 0.0, lat1: 0.0, hw0: 5.0, hw1: 4.6, y0: 6.4, y1: 7.3, ease: 'linear', hasRails: true, accent: 'amber', kind: 'kicker', launchMult: 0.16 });
+  buildStraddlingBuildingComplex(0.432, 0.451, 6.4);
+  addBoostPad(0.441, 0, 6.4);
+  addRooftopObstacle(0.437,  2.4, 6.4, 'hvac');
+  addRooftopObstacle(0.446, -2.3, 6.4, 'vent');
+
+  // ---- ROUTE D: OVER-TUNNEL 2 ROOFTOP SKYWAY + END-OF-TUNNEL LEAP (u = 0.724..0.799, y = 10.85m atop Tunnel 2!) ----
+  addElevatedDeck({ name: 'T2 Up-Ramp', u0: 0.724, u1: 0.745, lat0: -5.2, lat1: -3.4, hw0: 3.0, hw1: 4.8, y0: 0, y1: 10.85, ease: 'smooth', hasRails: true, accent: 'amber', piers: 5, entryChevron: true });
+  addElevatedDeck({ name: 'T2 Skyway',  u0: 0.745, u1: 0.794, lat0: 0.0, lat1: 0.0, hw0: 6.4, hw1: 6.4, y0: 10.85, y1: 10.85, ease: 'linear', hasRails: true, accent: 'lilac', rewardTag: 'TUNNEL SKYWAY! +650', rewardScore: 650, rewardNitro: 0.36 });
+  addElevatedDeck({ name: 'T2 Leap',    u0: 0.794, u1: 0.799, lat0: 0.0, lat1: 0.0, hw0: 5.8, hw1: 5.0, y0: 10.85, y1: 11.8, ease: 'linear', hasRails: true, accent: 'amber', kind: 'kicker', launchMult: 0.15 });
+  addBoostPad(0.770, 0, 10.85);
+  addRooftopObstacle(0.758,  2.5, 10.85, 'hvac');
+  addRooftopObstacle(0.782, -2.5, 10.85, 'vent');
 })();
 
 /* ================= SMOKE, SPARKS & SKIDS ================= */
-const SN = isMob ? 64 : 120;
+const SN = isMob ? 44 : 120;
 const sPos = new Float32Array(SN * 3), sSz = new Float32Array(SN), sAlp = new Float32Array(SN), sCol = new Float32Array(SN * 3);
 const sData = Array.from({ length: SN }, () => ({ x: 0, y: -20, z: 0, vx: 0, vy: 0, vz: 0, age: 9, max: 1, r0: 0.3, grow: 1.5, r: 1, g: 1, b: 1 }));
 let sCur = 0;
@@ -1516,29 +2316,50 @@ gltfLoader.load('./assets/porsche_911_real.glb', gltf => {
   startRace();
 });
 
-/* ================= RACE STATE & BALANCED PHYSICS ================= */
+/* ================= RACE STATE & 2D VELOCITY-SLIP DRIVING PHYSICS ================= */
 const TOTAL_LAPS = 3;
 const P = {
-  x: 0, y: 0, z: 0, vy: 0, yaw: 0, speed: 0, driftAng: 0, wheelSpin: 0,
+  x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, yawRate: 0, camYaw: 0,
+  speed: 0, steer: 0, driftAng: 0, driftHold: 0, wasDrifting: false, wheelSpin: 0,
+  bodyRoll: 0, bodyPitch: 0, rampPitch: 0, curbBump: 0, floorY: 0, gapPending: false,
   nitro: 0.25, boosting: false, score: 0, takedowns: 0,
   lap: 1, lastU: 0, totalU: 0, trackIdx: 0,
-  inAir: false, rampCool: 0, shake: 0, slowMo: 0, landSquat: 0,
+  inAir: false, rampCool: 0, shake: 0, slowMo: 0, landSquat: 0, slingshotT: 0,
   phase: 'countdown', cdT: 0, cdStep: 0, raceT: 0, finished: false
 };
+
+function setPlayerVel(spd, heading = P.yaw){
+  P.vx = Math.cos(heading) * spd;
+  P.vz = -Math.sin(heading) * spd;
+  P.speed = spd;
+}
+function scalePlayerVel(factor){
+  P.vx *= factor; P.vz *= factor; P.speed *= factor;
+}
 
 function startRace(){
   closeMenu();
   modalBg.classList.remove('is-on');
   finModal.classList.remove('is-on');
-  const sf = getFrameAtU(0);
+  const spawnParam = parseFloat(new URLSearchParams(location.search).get('u'));
+  const startU = (!isNaN(spawnParam) && spawnParam >= 0 && spawnParam < 1) ? spawnParam : 0;
+  const sf = getFrameAtU(startU);
   const startYaw = Math.atan2(-sf.tan.z, sf.tan.x);
+  const initSpd = startU > 0 ? 24 : 0;
   Object.assign(P, {
-    x: sf.pt.x, y: 0, z: sf.pt.z, vy: 0, yaw: startYaw, speed: 0, driftAng: 0,
+    x: sf.pt.x, y: 0, z: sf.pt.z,
+    vx: Math.cos(startYaw) * initSpd, vy: 0, vz: -Math.sin(startYaw) * initSpd,
+    yaw: startYaw, yawRate: 0, camYaw: startYaw,
+    speed: initSpd, steer: 0, driftAng: 0, driftHold: 0, wasDrifting: false,
+    bodyRoll: 0, bodyPitch: 0, rampPitch: 0, curbBump: 0, floorY: 0, gapPending: false,
     nitro: 0.25, boosting: false, score: 0, takedowns: 0,
-    lap: 1, lastU: 0, totalU: 0, trackIdx: 0,
-    inAir: false, rampCool: 0, shake: 0, slowMo: 0, landSquat: 0,
-    phase: 'countdown', cdT: 0, cdStep: 0, raceT: 0, finished: false
+    lap: 1, lastU: startU, totalU: startU, trackIdx: Math.floor(startU * SAMPLES),
+    inAir: false, rampCool: 0, shake: 0, slowMo: 0, landSquat: 0, slingshotT: 0,
+    phase: startU > 0 ? 'racing' : 'countdown', cdT: 0, cdStep: 0, raceT: 0, finished: false
   });
+  const initDist = isMob ? 5.95 : 5.25;
+  camPos.set(P.x - Math.cos(startYaw) * initDist, isMob ? 2.15 : 1.82, P.z + Math.sin(startYaw) * initDist);
+  camLook.set(P.x + Math.cos(startYaw) * 6.8, 1.02, P.z - Math.sin(startYaw) * 6.8);
   for (const r of rivals){
     r.u = r.spec.startU; r.lap = 0; r.lat = r.spec.laneOffset; r.targetLat = r.spec.laneOffset;
     r.speed = 0; r.wreckedT = 0; r.wreckSpin = 0;
@@ -1552,8 +2373,11 @@ function startRace(){
     b.x = b.ox; b.y = b.h0; b.z = b.oz; b.vx = b.vy = b.vz = b.rx = b.rz = 0; b.hit = false;
     b.mesh.position.set(b.x, b.y, b.z); b.mesh.rotation.set(0, 0, 0);
   }
-  for (const d of drones) d.deadT = 0;
-  for (const sc of shortcuts) sc.cool = 0;
+  for (const sc of shortcuts){ sc.cool = 0; sc.active = false; sc.clean = true; }
+  for (const h of alleyHazards) h.hitCool = 0;
+  for (const d of elevDecks){ d.cool = 0; d.launched = false; }
+  for (const h of rooftopHazards) h.hitCool = 0;
+  for (const aj of alleyJumps){ aj.launched = false; aj.cool = 0; }
   resetSkids();
   showCallout('3', '#c9a0ff', 750);
   playTone(420, 420, 0.12, 0.06);
@@ -1580,18 +2404,7 @@ function toMap(x, z){
 }
 function drawMinimap(){
   mapCtx.clearRect(0, 0, mapCvs.width, mapCvs.height);
-  // Dashed pink shortcut alleys on minimap!
-  mapCtx.save();
-  mapCtx.setLineDash([3, 3]);
-  mapCtx.strokeStyle = 'rgba(255,61,154,0.68)';
-  mapCtx.lineWidth = 2;
-  for (const sc of shortcuts){
-    const [x1, y1] = toMap(sc.pIn.x, sc.pIn.z), [x2, y2] = toMap(sc.pOut.x, sc.pOut.z);
-    mapCtx.beginPath(); mapCtx.moveTo(x1, y1); mapCtx.lineTo(x2, y2); mapCtx.stroke();
-  }
-  mapCtx.restore();
-
-  // Main 3.5 km circuit outline
+  // Main 3.86 km circuit outline (shortcuts intentionally hidden from minimap so players discover them!)
   mapCtx.beginPath();
   for (let i = 0; i <= SAMPLES; i += 6){
     const f = trackFrames[i % SAMPLES];
@@ -1636,20 +2449,20 @@ function tick(now){
     for (let i = 0; i < crowdAnim.length; i++){
       const c = crowdAnim[i];
       const hop = Math.abs(Math.sin(clock * c.spd + c.phase)) * c.amp;
-      crowdDummy.position.set(c.x, 0.62 * c.hScale + hop, c.z);
+      crowdDummy.position.set(c.x, c.baseY + 0.62 * c.hScale + hop, c.z);
       crowdDummy.rotation.set(0, c.yaw, 0);
       crowdDummy.scale.set(1, c.hScale, 1);
       crowdDummy.updateMatrix();
       crowdBodyIM.setMatrixAt(i, crowdDummy.matrix);
 
-      crowdDummy.position.set(c.x, 1.32 * c.hScale + hop, c.z);
+      crowdDummy.position.set(c.x, c.baseY + 1.32 * c.hScale + hop, c.z);
       crowdDummy.scale.set(1, 1, 1);
       crowdDummy.updateMatrix();
       crowdHeadIM.setMatrixAt(i, crowdDummy.matrix);
 
       if (c.hasGlow){
         const wave = Math.sin(clock * c.spd * 1.4 + c.phase) * 0.45;
-        crowdDummy.position.set(c.x + Math.sin(c.yaw) * 0.3, 1.52 * c.hScale + hop, c.z + Math.cos(c.yaw) * 0.3);
+        crowdDummy.position.set(c.x + Math.sin(c.yaw) * 0.3, c.baseY + 1.52 * c.hScale + hop, c.z + Math.cos(c.yaw) * 0.3);
         crowdDummy.rotation.set(wave, c.yaw, 0);
         crowdDummy.scale.set(1, 1, 1);
       } else {
@@ -1678,81 +2491,353 @@ function tick(now){
   } else if (P.phase === 'racing'){
     P.raceT += dt;
 
-    // 1. Controls + Balanced Nitro & Drift Physics (avg ~38-42 m/s -> ~90s per 3.5 km lap!)
+    // 1. Deep 2D Velocity-Slip Driving & Counter-Steer Drift Physics (real lateral momentum, weight transfer & exit surge!)
     const steerIn  = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     const gasOn    = keys.up || (autoGas && !keys.down);
     const braking  = keys.down;
-    const drifting = keys.drift && P.speed > 15 && !P.inAir;
     P.boosting     = keys.nitro && P.nitro > 0.03;
 
-    // BALANCED NITRO: zero passive free recharge — must earn via drifting, boost pads, shortcuts, rings & takedowns!
-    if (P.boosting){ P.nitro = Math.max(0, P.nitro - dt * 0.45); }
-    else if (drifting && Math.abs(P.driftAng) > 0.22){ P.nitro = Math.min(1, P.nitro + dt * 0.17); }
+    let fx = Math.cos(P.yaw), fz = -Math.sin(P.yaw);
+    let rx = Math.sin(P.yaw), rz =  Math.cos(P.yaw);
+    let vFwd = P.vx * fx + P.vz * fz;
+    let vLat = P.vx * rx + P.vz * rz;
+    const prevVFwd = vFwd;
 
-    const topSpd = P.boosting ? 56 : (drifting ? 35 : 44);
+    const drifting = keys.drift && vFwd > 13 && !P.inAir;
+    P.steer += (steerIn - P.steer) * Math.min(1, dt * (steerIn !== 0 ? 11 : 13));
+
+    // BALANCED NITRO: zero passive free recharge — earn via deep drifts, boost pads, shortcuts, rings & takedowns!
+    if (P.boosting){ P.nitro = Math.max(0, P.nitro - dt * 0.45); }
+    else if (drifting && Math.abs(P.driftAng) > 0.16){ P.nitro = Math.min(1, P.nitro + dt * 0.20); }
+
+    if (P.slingshotT > 0) P.slingshotT = Math.max(0, P.slingshotT - dt);
+    const topSpd = (P.boosting || P.slingshotT > 0) ? 58 : (drifting ? 41 : 45);
     if (gasOn){
-      P.speed += (topSpd - P.speed) * Math.min(1, dt * (P.boosting ? 2.6 : 1.45));
+      const accelRate = (P.boosting || P.slingshotT > 0) ? 34 : (vFwd < 20 ? 28 : 17);
+      const diff = topSpd - vFwd;
+      if (diff > 0) vFwd += Math.min(diff, accelRate * dt);
+      else vFwd += diff * Math.min(1, dt * 2.5);
     } else if (braking){
-      P.speed = Math.max(-10, P.speed - 38 * dt);
+      vFwd = Math.max(-11, vFwd - 42 * dt);
     } else {
-      P.speed *= Math.pow(0.42, dt);
+      vFwd *= Math.pow(0.45, dt);
     }
 
-    const turnRate = (drifting ? 2.25 : 1.56) * Math.min(1, Math.abs(P.speed) / 14);
-    P.yaw -= steerIn * turnRate * Math.sign(P.speed || 1) * dt;
+    // Tire scrub drag during heavy sideways power-slides
+    vFwd -= Math.abs(vLat) * (drifting ? 0.14 : 0.22) * dt;
 
-    const targetDrift = drifting ? steerIn * 0.54 : steerIn * 0.09;
-    P.driftAng += (targetDrift - P.driftAng) * Math.min(1, dt * 6.5);
+    // Responsive yaw authority with rotational inertia & counter-steer drift balancing!
+    const spdFactor = Math.min(1, Math.abs(vFwd) / 10);
+    const spdDamp   = Math.max(0.66, 1.0 - Math.abs(vFwd) * 0.0068);
+    let targetYawRate;
+    if (drifting){
+      // Counter-steering balances a long sweeping hairpin slide; steering into it deepens the drift!
+      targetYawRate = -P.steer * 2.42 * spdFactor - Math.sign(vLat) * Math.min(0.48, Math.abs(vLat) * 0.032);
+      if (Math.abs(P.driftAng) > 0.15) P.driftHold += dt;
+    } else {
+      targetYawRate = -P.steer * 1.82 * spdDamp * spdFactor * Math.sign(vFwd || 1);
+      // Clean Drift-Exit Traction Surge! Releasing a held drift snaps the rear tires in with a punchy exit kick!
+      if (P.wasDrifting && P.driftHold > 0.65 && vFwd > 18){
+        vFwd = Math.min(54, vFwd + 6.5);
+        P.bodyPitch = 0.048;
+        P.score += Math.round(P.driftHold * 90);
+        playTone(480, 760, 0.16, 0.06);
+      }
+      P.driftHold = 0;
+    }
+    P.wasDrifting = drifting;
 
-    const moveYaw = P.yaw - P.driftAng * 0.62;
-    P.x += Math.cos(moveYaw) * P.speed * dt;
-    P.z -= Math.sin(moveYaw) * P.speed * dt;
+    P.yawRate += (targetYawRate - P.yawRate) * Math.min(1, dt * (drifting ? 8.5 : 12.0));
+    P.yaw += P.yawRate * dt;
 
-    // Check if player is currently driving inside one of the 3 Shortcut Corridors!
+    // Lateral tire grip: breaks loose smoothly in Drift mode so velocity vector slides across the asphalt!
+    const latGrip = P.inAir ? 0.25 : (drifting ? 2.05 : 7.8);
+    // Cornering centrifugal kick injects authentic lateral load when carving hard
+    vLat += (-P.yawRate * vFwd * (drifting ? 0.34 : 0.09)) * dt;
+    vLat *= Math.exp(-latGrip * dt);
+    vLat = Math.max(-24, Math.min(24, vLat));
+
+    // Recombine car-local velocity into world velocity & integrate position
+    fx = Math.cos(P.yaw); fz = -Math.sin(P.yaw);
+    rx = Math.sin(P.yaw); rz =  Math.cos(P.yaw);
+    P.vx = fx * vFwd + rx * vLat;
+    P.vz = fz * vFwd + rz * vLat;
+    P.speed = Math.hypot(P.vx, P.vz) * (vFwd >= -0.5 ? 1 : -1);
+    P.driftAng = vFwd > 4 ? Math.max(-0.85, Math.min(0.85, Math.atan2(vLat, Math.max(4, Math.abs(vFwd))))) : 0;
+
+    // Real spring-damped weight transfer: body roll (lateral G) + squat/nose-dive pitch (longitudinal G)
+    const latG = Math.max(-1.6, Math.min(1.6, -P.yawRate * vFwd * 0.026 - vLat * 0.042));
+    P.bodyRoll += (latG * 0.092 - P.bodyRoll) * Math.min(1, dt * 10);
+    const longG = (vFwd - prevVFwd) / Math.max(0.008, dt);
+    P.bodyPitch += (Math.max(-0.042, Math.min(0.052, longG * 0.0014)) - P.bodyPitch) * Math.min(1, dt * 9);
+
+    P.x += P.vx * dt;
+    P.z += P.vz * dt;
+
+    // Check Shortcut Corridors (for High-Risk/High-Reward tracking — NEVER traps cars still on the main highway!)
     let inShortcut = null;
     for (const sc of shortcuts){
       if (sc.cool > 0) sc.cool -= dt;
       const dx = P.x - sc.pIn.x, dz = P.z - sc.pIn.z;
       const proj = dx * sc.dir.x + dz * sc.dir.z;
       const perpD = dx * sc.perp.x + dz * sc.perp.z;
-      if (proj > -5 && proj < sc.len + 5 && Math.abs(perpD) < 5.6){
+      if (proj > -2.5 && proj < sc.len + 2.5 && Math.abs(perpD) < 5.4){
         inShortcut = { sc, proj, perpD };
-        if (proj > 4 && sc.cool <= 0){
-          sc.cool = 18;
-          P.score += 350; P.nitro = Math.min(1, P.nitro + 0.28);
-          showCallout('SHORTCUT! +350', '#ff3d9a', 850);
-          playTone(620, 1080, 0.2, 0.08);
+        if (proj > 4 && proj < sc.len - 14 && !sc.active && sc.cool <= 0){
+          sc.active = true; sc.clean = true;
+        }
+        // High-Reward Slingshot Exit if you thread the tight wet slalom cleanly!
+        if (proj > sc.len - 11 && sc.active && sc.cool <= 0){
+          sc.cool = 18; sc.active = false;
+          if (sc.clean){
+            P.score += 750; P.nitro = Math.min(1, P.nitro + 0.45); P.slingshotT = 1.8;
+            setPlayerVel(Math.max(Math.abs(P.speed), 58), P.yaw);
+            showCallout('CLEAN CUT! +750', '#c9a0ff', 1000);
+            playTone(560, 1240, 0.26, 0.09);
+          } else {
+            P.score += 200; P.nitro = Math.min(1, P.nitro + 0.12);
+            showCallout('ALLEY EXIT +200', '#a99ec2', 750);
+            playTone(460, 680, 0.16, 0.06);
+          }
         }
         break;
+      } else if (sc.active && (proj < -10 || proj > sc.len + 12 || Math.abs(perpD) > 8)){
+        sc.active = false;
       }
     }
 
-    // Track / Shortcut boundary collision
+    // Reflective Alley Rain Puddles: water-spray plumes + wet hydroplane slip!
+    if (Math.abs(P.speed) > 10 && !P.inAir){
+      for (const pd of alleyPuddles){
+        if (Math.hypot(P.x - pd.x, P.z - pd.z) < pd.rad){
+          P.vx += rx * Math.sin(clock * 15) * 6.5 * dt;
+          P.vz += rz * Math.sin(clock * 15) * 6.5 * dt;
+          const cs = Math.cos(P.yaw), sn = Math.sin(P.yaw);
+          for (const side of [-0.78, 0.78]){
+            const wx = P.x - 1.2 * cs - side * sn;
+            const wz = P.z + 1.2 * sn - side * cs;
+            if (Math.random() < 0.85){
+              emitFx(wx, 0.16, wz, -cs * 3.5 + (Math.random() - 0.5) * 2.4, 1.3 + Math.random() * 1.4, sn * 3.5 + (Math.random() - 0.5) * 2.4, 0.74, 0.84, 0.98, 0.30, 1.35, 0.42);
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // Solid High-Risk Slalom Hazards inside shortcuts (steel pillars & industrial dumpsters — clip one and you SLAM!)
+    for (const h of alleyHazards){
+      if (h.hitCool > 0) h.hitCool -= dt;
+      const dist = Math.hypot(P.x - h.x, P.z - h.z);
+      const minD = h.rad + 1.05;
+      if (dist < minD && P.y < 1.6){
+        const nx = (P.x - h.x) / Math.max(0.01, dist);
+        const nz = (P.z - h.z) / Math.max(0.01, dist);
+        P.x = h.x + nx * (minD + 0.18);
+        P.z = h.z + nz * (minD + 0.18);
+        if (h.hitCool <= 0){
+          h.hitCool = 0.75;
+          h.sc.clean = false;
+          scalePlayerVel(0.48);
+          P.shake = 0.44;
+          showCallout('SLAMMED!', '#ff4d6d', 680);
+          playTone(165, 60, 0.22, 0.11, 'sawtooth');
+          for (let k = 0; k < 12; k++) emitFx(h.x + nx * h.rad, 0.7, h.z + nz * h.rad, (Math.random()-0.5)*11, 2 + Math.random()*3.5, (Math.random()-0.5)*11, 1.0, 0.62, 0.22, 0.26, 0.65, 0.36);
+        }
+      }
+    }
+
+    // HEIGHT-AWARE ELEVATED SKYWAYS, GAP-JUMP SHORTCUTS & UNION-OF-DRIVABLE-SPACE COLLISION!
     const ti = nearestTrackInfo(P.x, P.z, P.trackIdx);
     P.trackIdx = ti.idx;
+    if (P.rampCool > 0) P.rampCool -= dt;
+
+    // 1. Evaluate active elevated deck (Over-Tunnel Skyways + Building Gap-Jump + Rooftop Bridges)
+    let floorY = 0;
+    let activeDeck = null;
+    let activeProf = null;
+    let targetSlopePitch = 0;
+
+    for (const d of elevDecks){
+      if (d.cool > 0) d.cool -= dt;
+      if (ti.u < d.u0 - 0.001 || ti.u > d.u1 + 0.001){ d.launched = false; continue; }
+      const t = Math.max(0, Math.min(1, (ti.u - d.u0) / Math.max(1e-5, d.u1 - d.u0)));
+      const prof = evalDeckProfile(d, t);
+      const lipTol = d.kind === 'gap_land' ? 0.65 : 1.35;
+      if (Math.abs(ti.lat - prof.lat) <= prof.hw + 0.45 && prof.y <= P.y + lipTol){
+        if (prof.y >= floorY){
+          floorY = prof.y;
+          activeDeck = d;
+          activeProf = prof;
+          // Approximate local ramp slope pitch for authentic nose-up / nose-down climb feel
+          const tNext = Math.min(1, t + 0.05);
+          const pNext = evalDeckProfile(d, tNext);
+          const ds = Math.max(1, (tNext - t) * (d.u1 - d.u0) * TRACK_LEN);
+          targetSlopePitch = Math.atan2(pNext.y - prof.y, ds);
+        }
+        // Trigger launch off gap_launch or rooftop kicker lips!
+        if ((d.kind === 'gap_launch' || d.kind === 'kicker') && t > 0.86 && !d.launched && P.rampCool <= 0 && Math.abs(P.speed) > 14){
+          d.launched = true;
+          P.rampCool = 0.65;
+          P.vy = Math.max(4.4, Math.min(14.0, Math.abs(P.speed) * (d.launchMult || 0.24)));
+          P.inAir = true;
+          if (d.kind === 'gap_launch') P.gapPending = true;
+          playTone(360, 680, 0.16, 0.06);
+        }
+        // Award rooftop / skyway / gap-jump landing reward!
+        if (d.rewardTag && d.cool <= 0 && Math.abs(P.y - prof.y) < 1.2){
+          d.cool = 18;
+          if (d.kind === 'gap_land') P.gapPending = false;
+          P.score += (d.rewardScore || 500);
+          P.nitro = Math.min(1, P.nitro + (d.rewardNitro || 0.30));
+          if (d.slingshot){ P.slingshotT = d.slingshot; setPlayerVel(Math.max(Math.abs(P.speed), 58), P.yaw); }
+          showCallout(d.rewardTag, '#c9a0ff', 950);
+          playTone(620, 1220, 0.24, 0.09);
+        }
+      }
+    }
+
+    // 2. End-of-Shortcut Gap-Jump Ramp inside West Loop Alley (if you don't jump high enough -> drop cleanly back onto main road!)
     if (inShortcut){
-      // Keep inside the paved shortcut alley walls
-      const maxScLat = 4.4;
-      if (Math.abs(inShortcut.perpD) > maxScLat){
-        const s = Math.sign(inShortcut.perpD);
-        const ex = Math.abs(inShortcut.perpD) - maxScLat;
-        P.x -= inShortcut.sc.perp.x * s * ex;
-        P.z -= inShortcut.sc.perp.z * s * ex;
-        P.speed *= 0.97;
+      for (const aj of alleyJumps){
+        if (aj.cool > 0) aj.cool -= dt;
+        if (aj.sc !== inShortcut.sc) continue;
+        const pr = inShortcut.proj;
+        if (pr >= aj.rStart && pr <= aj.rEnd + 1.5 && Math.abs(inShortcut.perpD) < 3.4){
+          const rt = Math.max(0, Math.min(1, (pr - aj.rStart) / (aj.rEnd - aj.rStart)));
+          const ry = rt * aj.rH;
+          if (ry <= P.y + 1.35 && ry >= floorY){
+            floorY = ry;
+            targetSlopePitch = Math.atan2(aj.rH, aj.rEnd - aj.rStart);
+          }
+          if (rt > 0.82 && !aj.launched && P.rampCool <= 0 && Math.abs(P.speed) > 12){
+            aj.launched = true;
+            P.rampCool = 0.7;
+            P.vy = Math.max(3.8, Math.min(12.2, Math.abs(P.speed) * 0.245));
+            P.inAir = true;
+            P.gapPending = true;
+            playTone(380, 740, 0.16, 0.06);
+          }
+        }
+        if (pr >= aj.gateProj && aj.launched && aj.cool <= 0){
+          aj.cool = 16; aj.launched = false;
+          if (P.y >= aj.minClearY){
+            P.gapPending = false;
+            P.score += 900; P.nitro = Math.min(1, P.nitro + 0.50); P.slingshotT = 2.0;
+            setPlayerVel(Math.max(Math.abs(P.speed), 58), P.yaw);
+            showCallout('ALLEY LEAP! +900', '#c9a0ff', 1050);
+            playTone(660, 1320, 0.26, 0.09);
+          } else {
+            P.gapPending = false;
+            showCallout('TOO LOW — MAIN ROAD', '#ff82a9', 820);
+            playTone(240, 110, 0.16, 0.06, 'triangle');
+          }
+        }
+      }
+    }
+
+    // 3. Vertical Gravity & Smooth Deck Landing / Open Rooftop Drop-Off
+    P.floorY = floorY;
+    if (P.y > floorY + 0.04 || P.vy > 0){
+      if (P.y > floorY + 0.35) P.inAir = true;
+      P.vy -= 24 * dt;
+      P.y += P.vy * dt;
+      if (P.y <= floorY){
+        const fallSpd = -P.vy;
+        P.y = floorY; P.vy = 0;
+        if (P.inAir){
+          P.inAir = false;
+          if (fallSpd > 3.5){
+            P.landSquat = Math.min(1.0, fallSpd / 11);
+            P.shake = Math.min(0.28, fallSpd * 0.02);
+            playTone(140, 68, 0.12, 0.07, 'triangle');
+            for (let k = 0; k < 6; k++) emitFx(P.x + (Math.random()-0.5)*2, floorY + 0.12, P.z + (Math.random()-0.5)*2, (Math.random()-0.5)*4, 0.8, (Math.random()-0.5)*4, 0.8, 0.76, 0.9, 0.28, 1.0, 0.35);
+          }
+          // If player launched off a Gap-Jump ramp and dropped onto ground (y=0) instead of the elevated rooftop deck:
+          if (P.gapPending && floorY < 0.5){
+            P.gapPending = false;
+            showCallout('SHORT JUMP — BACK ON ROAD', '#f5b841', 850);
+          }
+        }
       }
     } else {
-      const maxLat = HALF_W - 1.15;
-      if (Math.abs(ti.lat) > maxLat && !isShortcutOpening(ti.u, Math.sign(ti.lat))){
+      P.y = floorY;
+      P.vy = 0;
+      P.inAir = false;
+    }
+    P.landSquat = Math.max(0, P.landSquat - dt * 4.5);
+    P.rampPitch += ((P.inAir ? 0 : targetSlopePitch) - P.rampPitch) * Math.min(1, dt * 10);
+
+    // 4. Rooftop HVAC / Vent Slalom Obstacles (height-gated so they NEVER hit cars driving underneath!)
+    for (const h of rooftopHazards){
+      if (h.hitCool > 0) h.hitCool -= dt;
+      if (Math.abs(P.y - h.y) > 2.2) continue;
+      const dist = Math.hypot(P.x - h.x, P.z - h.z);
+      const minD = h.rad + 1.0;
+      if (dist < minD){
+        const nx = (P.x - h.x) / Math.max(0.01, dist);
+        const nz = (P.z - h.z) / Math.max(0.01, dist);
+        P.x = h.x + nx * (minD + 0.15);
+        P.z = h.z + nz * (minD + 0.15);
+        if (h.hitCool <= 0){
+          h.hitCool = 0.7;
+          scalePlayerVel(0.55);
+          P.shake = 0.38;
+          showCallout('ROOFTOP HIT!', '#ff4d6d', 640);
+          playTone(170, 65, 0.2, 0.1, 'sawtooth');
+          for (let k = 0; k < 10; k++) emitFx(h.x + nx * h.rad, h.y + 0.8, h.z + nz * h.rad, (Math.random()-0.5)*10, 2 + Math.random()*3, (Math.random()-0.5)*10, 1.0, 0.65, 0.25, 0.25, 0.6, 0.34);
+        }
+      }
+    }
+
+    // 5. Height-Separated Wall Collisions (Elevated Skyway Parapets when up high vs. Ground Road / Alley Walls when down low!)
+    const maxLat = HALF_W - 1.15;
+    const onMainRoad = Math.abs(ti.lat) <= maxLat;
+    P.curbBump = (!P.inAir && P.y < 0.3 && Math.abs(ti.lat) > HALF_W - 2.2 && onMainRoad && Math.abs(P.speed) > 12)
+      ? Math.sin(clock * 68) * 0.014 : 0;
+
+    if (activeDeck && activeDeck.hasRails && P.y > 1.2){
+      // Keep car safely inside elevated skyway / ramp glass-and-steel parapets!
+      const dLat = ti.lat - activeProf.lat;
+      const maxDLat = Math.max(1.8, activeProf.hw - 1.05);
+      if (Math.abs(dLat) > maxDLat){
+        const sign = Math.sign(dLat);
+        const ex = Math.abs(dLat) - maxDLat;
+        P.x -= ti.frame.right.x * sign * ex;
+        P.z -= ti.frame.right.z * sign * ex;
+        const vn = P.vx * ti.frame.right.x * sign + P.vz * ti.frame.right.z * sign;
+        if (vn > 0){ P.vx -= ti.frame.right.x * sign * vn * 1.12; P.vz -= ti.frame.right.z * sign * vn * 1.12; }
+        scalePlayerVel(0.96);
+        emitFx(P.x + ti.frame.right.x * sign * 0.8, P.y + 0.45, P.z + ti.frame.right.z * sign * 0.8, (Math.random()-0.5)*5, 2.0, (Math.random()-0.5)*5, 0.8, 0.65, 1.0, 0.22, 0.4, 0.22);
+      }
+    } else if (P.y < 3.0 && !onMainRoad){
+      if (inShortcut){
+        if (inShortcut.proj > 4.5 && inShortcut.proj < inShortcut.sc.len - 4.5){
+          const maxScLat = 3.95;
+          if (Math.abs(inShortcut.perpD) > maxScLat){
+            const s = Math.sign(inShortcut.perpD);
+            const ex = Math.abs(inShortcut.perpD) - maxScLat;
+            P.x -= inShortcut.sc.perp.x * s * ex;
+            P.z -= inShortcut.sc.perp.z * s * ex;
+            const vn = P.vx * inShortcut.sc.perp.x * s + P.vz * inShortcut.sc.perp.z * s;
+            if (vn > 0){ P.vx -= inShortcut.sc.perp.x * s * vn * 1.15; P.vz -= inShortcut.sc.perp.z * s * vn * 1.15; }
+            scalePlayerVel(0.95);
+            emitFx(P.x + inShortcut.sc.perp.x * s * 0.8, 0.45, P.z + inShortcut.sc.perp.z * s * 0.8, (Math.random()-0.5)*5, 2.0, (Math.random()-0.5)*5, 1.0, 0.72, 0.35, 0.22, 0.4, 0.22);
+          }
+        }
+      } else if (!isShortcutOpening(ti.u, Math.sign(ti.lat))){
         const sign = Math.sign(ti.lat);
         const excess = Math.abs(ti.lat) - maxLat;
         P.x -= ti.frame.right.x * sign * excess;
         P.z -= ti.frame.right.z * sign * excess;
-        P.speed *= 0.962;
+        const vn = P.vx * ti.frame.right.x * sign + P.vz * ti.frame.right.z * sign;
+        if (vn > 0){ P.vx -= ti.frame.right.x * sign * vn * 1.12; P.vz -= ti.frame.right.z * sign * vn * 1.12; }
+        scalePlayerVel(0.96);
         const trackYaw = Math.atan2(-ti.frame.tan.z, ti.frame.tan.x);
         let dY = trackYaw - P.yaw;
         while (dY > Math.PI) dY -= Math.PI * 2;
         while (dY < -Math.PI) dY += Math.PI * 2;
-        P.yaw += dY * Math.min(1, dt * 6);
+        P.yaw += dY * Math.min(1, dt * 5.5);
         emitFx(P.x + ti.frame.right.x * sign * 0.9, 0.45, P.z + ti.frame.right.z * sign * 0.9, (Math.random()-0.5)*5, 2.5, (Math.random()-0.5)*5, 1.0, 0.72, 0.35, 0.24, 0.4, 0.24);
       }
     }
@@ -1769,7 +2854,7 @@ function tick(now){
       P.phase = 'finished';
       const rank = 1 + rivals.filter(r => (r.lap + r.u) > P.totalU).length;
       fmTitle.textContent = `${rank}${ordSuffix(rank)} Place!`;
-      fmDesc.textContent = rank === 1 ? 'Clean sweep on the Midnight 911 Circuit.' : 'Hit the breakable shortcuts and drift corners to take 1st.';
+      fmDesc.textContent = rank === 1 ? 'Clean sweep on the Midnight 911 Circuit.' : 'Hit the rooftop skyways, gap jumps & hidden alleys to take 1st.';
       fmTime.textContent = fmtTime(P.raceT);
       fmScore.textContent = Math.round(P.score).toLocaleString();
       fmTk.textContent = String(P.takedowns);
@@ -1777,80 +2862,44 @@ function tick(now){
       finModal.classList.add('is-on');
     }
 
-    // Drift skid marks + tire smoke
-    if (Math.abs(P.driftAng) > 0.22 && !P.inAir){
-      P.score += Math.abs(P.driftAng) * P.speed * dt * 6;
+    // Drift skid marks + tire smoke (height-aware so rooftop drifts paint rubber on rooftops!)
+    if (Math.abs(P.driftAng) > 0.15 && Math.abs(P.speed) > 10 && !P.inAir){
+      P.score += Math.abs(P.driftAng) * Math.abs(P.speed) * dt * 6;
       const cs = Math.cos(P.yaw), sn = Math.sin(P.yaw);
+      const slideYaw = Math.atan2(-P.vz, P.vx);
       for (const side of [-0.76, 0.76]){
         const wx = P.x - 1.35 * cs - side * sn;
         const wz = P.z + 1.35 * sn - side * cs;
-        skidDummy.position.set(wx, 0.028, wz);
-        skidDummy.rotation.set(-Math.PI / 2, 0, P.yaw);
+        skidDummy.position.set(wx, P.floorY + 0.028, wz);
+        skidDummy.rotation.set(-Math.PI / 2, 0, slideYaw);
         skidDummy.scale.set(1, 1, 1);
         skidDummy.updateMatrix();
         skidMesh.setMatrixAt(skidIdx, skidDummy.matrix);
         skidIdx = (skidIdx + 1) % SKID_MAX;
-        if (Math.random() < 0.65) emitFx(wx, 0.18, wz, -cs * 2, 0.45, sn * 2, 0.76, 0.72, 0.88, 0.36, 1.5, 0.55);
+        if (Math.random() < 0.72) emitFx(wx, P.floorY + 0.18, wz, -cs * 2.2, 0.48, sn * 2.2, 0.78, 0.74, 0.90, 0.38, 1.55, 0.58);
       }
       skidMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Balanced Boost Pads
+    // Height-Aware Boost Pads (both ground highway & elevated rooftop skyways!)
     for (const bp of boostPads){
       if (bp.cool > 0) bp.cool -= dt;
-      if (bp.cool <= 0 && Math.hypot(P.x - bp.x, P.z - bp.z) < 3.4 && P.y < 0.8){
+      if (bp.cool <= 0 && Math.hypot(P.x - bp.x, P.z - bp.z) < 3.5 && Math.abs(P.y - bp.y) < 1.5){
         bp.cool = 2.5;
-        P.speed = Math.max(P.speed, 54);
-        P.nitro = Math.min(1, P.nitro + 0.18);
+        setPlayerVel(Math.max(Math.abs(P.speed), 56), P.yaw);
+        P.nitro = Math.min(1, P.nitro + 0.20);
         P.score += 200;
         showCallout('BOOST +200', '#c9a0ff', 600);
         playTone(540, 940, 0.16, 0.07);
       }
     }
 
-    // Grounded 6-Degree Ramp Jumps (~1.2m realistic peak air!)
-    if (P.rampCool > 0) P.rampCool -= dt;
-    let onAnyRamp = false;
-    for (const rp of ramps){
-      if (rp.ringCool > 0) rp.ringCool -= dt;
-      const dxR = P.x - rp.pos.x, dzR = P.z - rp.pos.z;
-      const alongR = dxR * rp.frame.tan.x + dzR * rp.frame.tan.z;
-      const latR   = dxR * rp.frame.right.x + dzR * rp.frame.right.z;
-      if (alongR > -4.6 && alongR < 4.7 && Math.abs(latR) < 3.1 && P.y < 1.1){
-        onAnyRamp = true;
-        const deckY = Math.max(0, (alongR + 4.6) * 0.095);
-        if (P.y < deckY) P.y = deckY;
-        if (alongR > 3.2 && P.rampCool <= 0 && P.speed > 18){
-          P.vy = Math.min(7.6, Math.max(3.6, P.speed * 0.14));
-          P.inAir = true; P.rampCool = 1.4;
-        }
-      }
-      if (rp.ringCool <= 0 && Math.hypot(P.x - rp.ringPos.x, P.z - rp.ringPos.z) < 3.6 && P.y > 0.45){
-        rp.ringCool = 3.5;
-        P.nitro = Math.min(1, P.nitro + 0.30); P.score += 450;
-        showCallout('CLEAN JUMP +450', '#ff3d9a', 800);
-        playTone(720, 1180, 0.2, 0.08);
-      }
-    }
-    if (!onAnyRamp && (P.y > 0 || P.vy > 0)){
-      P.vy -= 28 * dt; P.y += P.vy * dt;
-      if (P.y <= 0){
-        P.y = 0; P.vy = 0;
-        if (P.inAir){
-          P.inAir = false; P.landSquat = 1.0; P.shake = 0.14;
-          playTone(140, 70, 0.12, 0.07, 'triangle');
-          for (let k = 0; k < 6; k++) emitFx(P.x + (Math.random()-0.5)*2, 0.12, P.z + (Math.random()-0.5)*2, (Math.random()-0.5)*4, 0.8, (Math.random()-0.5)*4, 0.8, 0.76, 0.9, 0.28, 1.0, 0.35);
-        }
-      }
-    }
-    P.landSquat = Math.max(0, P.landSquat - dt * 4.5);
-
     // Smashable Barrels & Cones (Shortcut barricades + roadwork chicanes!)
     for (const b of breakables){
       if (!b.hit && Math.hypot(P.x - b.x, P.z - b.z) < 2.15 && P.y < 1.5){
         b.hit = true;
         const ang = Math.atan2(b.z - P.z, b.x - P.x);
-        const imp = Math.max(13, P.speed * 0.75);
+        const imp = Math.max(13, Math.abs(P.speed) * 0.75);
         b.vx = Math.cos(ang) * imp + (Math.random() - 0.5) * 4;
         b.vz = Math.sin(ang) * imp + (Math.random() - 0.5) * 4;
         b.vy = 5.5 + Math.random() * 2.5;
@@ -1863,30 +2912,6 @@ function tick(now){
         if (b.y < 0.28){ b.y = 0.28; b.vy *= -0.32; b.vx *= 0.84; b.vz *= 0.84; }
         b.rx += 7.5 * dt; b.rz += 5.5 * dt;
         b.mesh.position.set(b.x, b.y, b.z); b.mesh.rotation.set(b.rx, 0, b.rz);
-      }
-    }
-
-    // Patrol Drones
-    for (const d of drones){
-      if (d.deadT > 0){ d.deadT -= dt; d.group.visible = false; continue; }
-      d.group.visible = true;
-      const lat = Math.sin(clock * d.spd + d.phase) * (HALF_W - 2.6);
-      d.x = d.f.pt.x + d.f.right.x * lat; d.z = d.f.pt.z + d.f.right.z * lat;
-      d.group.position.set(d.x, 1.1 + Math.sin(clock * 4 + d.phase) * 0.16, d.z);
-      d.group.rotation.y = clock * 2.4;
-
-      if (Math.hypot(P.x - d.x, P.z - d.z) < 2.45 && P.y < 2.0){
-        if (P.boosting){
-          d.deadT = 9.0; P.takedowns++; P.score += 400; P.nitro = Math.min(1, P.nitro + 0.24);
-          P.shake = 0.3; P.slowMo = 0.15;
-          showCallout('DRONE SMASH +400', '#ff3d9a', 820);
-          playTone(180, 620, 0.24, 0.1, 'sawtooth');
-          for (let k = 0; k < 14; k++) emitFx(d.x, 1.1, d.z, (Math.random()-0.5)*15, 2+Math.random()*5, (Math.random()-0.5)*15, 1.0, 0.24, 0.60, 0.42, 0.8, 0.52);
-        } else {
-          d.deadT = 6.0; P.speed *= 0.55; P.shake = 0.36;
-          showCallout('HIT DRONE!', '#ff3d9a', 680);
-          playTone(220, 80, 0.22, 0.09, 'sawtooth');
-        }
       }
     }
 
@@ -1928,15 +2953,16 @@ function tick(now){
         } else {
           const pushAng = Math.atan2(P.z - r.z, P.x - r.x);
           P.x += Math.cos(pushAng) * 0.45; P.z += Math.sin(pushAng) * 0.45;
-          P.speed *= 0.92; P.shake = 0.16;
+          scalePlayerVel(0.92); P.shake = 0.16;
           playTone(260, 140, 0.1, 0.06, 'triangle');
           emitFx((P.x+r.x)*0.5, 0.6, (P.z+r.z)*0.5, (Math.random()-0.5)*8, 2.5, (Math.random()-0.5)*8, 1.0, 0.75, 0.4, 0.32, 0.5, 0.28);
         }
       }
     }
 
-    flameMat.opacity = P.boosting ? (0.72 + Math.sin(clock * 45) * 0.18) : 0;
-    if (P.boosting && Math.random() < 0.8){
+    const boostVis = P.boosting || P.slingshotT > 0;
+    flameMat.opacity = boostVis ? (0.72 + Math.sin(clock * 45) * 0.18) : 0;
+    if (boostVis && Math.random() < 0.8){
       const cs = Math.cos(P.yaw), sn = Math.sin(P.yaw);
       emitFx(P.x - 2.3 * cs, P.y + 0.28, P.z + 2.3 * sn, -cs * 6, 0.35, sn * 6, 1.0, 0.25, 0.62, 0.32, 1.1, 0.40);
     }
@@ -1956,31 +2982,49 @@ function tick(now){
     updateAudio(Math.min(1, Math.abs(P.speed) / 54), P.boosting, Math.abs(P.driftAng));
   }
 
-  // Player transform + suspension landing squat + grounded jump pitch
-  const squatY = -Math.sin(P.landSquat * Math.PI) * 0.085;
+  // Player transform + authentic suspension weight transfer (lateral G body roll + ramp slope pitch + accel squat + curb rumble!)
+  const squatY = -Math.sin(P.landSquat * Math.PI) * 0.085 + P.curbBump;
   playerRoot.position.set(P.x, P.y + squatY, P.z);
   playerRoot.rotation.set(0, P.yaw, 0);
-  playerVis.rotation.x = P.driftAng * 0.13;
-  playerVis.rotation.z = P.inAir ? Math.max(-0.08, Math.min(0.11, P.vy * 0.015)) : (P.boosting ? 0.018 : 0);
+  playerVis.rotation.x = P.bodyRoll;
+  playerVis.rotation.z = P.inAir
+    ? Math.max(-0.14, Math.min(0.18, P.vy * 0.016))
+    : (P.rampPitch + P.bodyPitch + (P.boosting || P.slingshotT > 0 ? 0.022 : 0));
 
-  playerShadow.position.set(P.x, 0.022, P.z);
+  const airAbove = Math.max(0, P.y - P.floorY);
+  playerShadow.position.set(P.x, P.floorY + 0.024, P.z);
   playerShadow.rotation.z = P.yaw;
-  const shScale = 1 + P.y * 0.16;
+  const shScale = 1 + airAbove * 0.16;
   playerShadow.scale.set(shScale, shScale, 1);
-  playerShadow.material.opacity = Math.max(0.28, 0.92 - P.y * 0.35);
+  playerShadow.material.opacity = Math.max(0.22, 0.92 - airAbove * 0.28);
 
+  // Close, low-slung, dynamic 3rd-person chase camera tracking elevation & velocity-slip drift swing!
   P.shake = Math.max(0, P.shake - rawDt * 1.6);
-  const tgtFov = (isMob ? 55 : 43) + (P.boosting ? 7.5 : 0) + Math.min(4.0, P.speed * 0.065);
-  camera.fov += (tgtFov - camera.fov) * Math.min(1, rawDt * 7);
+  const boostCam = P.boosting || P.slingshotT > 0;
+  const tgtFov = (isMob ? 56 : 47) + (boostCam ? 8.0 : 0) + Math.min(4.2, Math.abs(P.speed) * 0.072);
+  camera.fov += (tgtFov - camera.fov) * Math.min(1, rawDt * 7.5);
   camera.updateProjectionMatrix();
 
-  const camDist = isMob ? 9.2 : 8.2;
-  const cx = P.x - Math.cos(P.yaw) * camDist;
-  const cz = P.z + Math.sin(P.yaw) * camDist;
-  camPos.lerp(new THREE.Vector3(cx, P.y * 0.55 + (isMob ? 3.35 : 2.85) + P.shake * Math.sin(clock * 55), cz), Math.min(1, rawDt * 8.5));
-  camLook.lerp(new THREE.Vector3(P.x + Math.cos(P.yaw) * 7.8, P.y * 0.5 + 1.0, P.z - Math.sin(P.yaw) * 7.8), Math.min(1, rawDt * 11));
+  const moveHeading = Math.hypot(P.vx, P.vz) > 4 ? Math.atan2(-P.vz, P.vx) : P.yaw;
+  let yawDiff = moveHeading - P.yaw;
+  while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+  while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+  const targetCamYaw = P.yaw + yawDiff * 0.62;
+  let cDiff = targetCamYaw - P.camYaw;
+  while (cDiff > Math.PI) cDiff -= Math.PI * 2;
+  while (cDiff < -Math.PI) cDiff += Math.PI * 2;
+  P.camYaw += cDiff * Math.min(1, rawDt * 7.5);
+
+  const camDist = (isMob ? 5.95 : 5.25) + (boostCam ? 0.78 : 0) + Math.min(0.40, Math.abs(P.speed) * 0.0075) - (keys.down ? 0.32 : 0);
+  const camH = (isMob ? 2.15 : 1.82) + P.y * 0.96 + P.shake * Math.sin(clock * 55);
+  const cx = P.x - Math.cos(P.camYaw) * camDist;
+  const cz = P.z + Math.sin(P.camYaw) * camDist;
+  camPos.lerp(new THREE.Vector3(cx, camH, cz), Math.min(1, rawDt * 11.5));
+  camLook.lerp(new THREE.Vector3(P.x + Math.cos(P.camYaw) * 6.8, P.y * 0.94 + 1.02, P.z - Math.sin(P.camYaw) * 6.8), Math.min(1, rawDt * 13.5));
   camera.position.copy(camPos);
   camera.lookAt(camLook);
+  // Keep starry sky dome centered on camera so its shell can NEVER intersect the track!
+  skyDome.position.set(camPos.x, 0, camPos.z);
 
   for (let i = 0; i < SN; i++){
     const p = sData[i]; p.age += rawDt;
