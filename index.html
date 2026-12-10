@@ -970,34 +970,35 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 .cf_toast.is-on{opacity:1;transform:translate(-50%, 0)}
 
-/* Minimal Play Game button positioned directly beneath the 3D Porsche */
+/* High-contrast Play Game button projected live directly beneath the 3D Porsche across every screen size */
 .cf_car_play{
   position:absolute;
-  right:clamp(32px, 13vw, 210px);
-  bottom:108px;
+  left:65%;
+  top:76%;
   z-index:12;
   pointer-events:none;
   opacity:0;
-  transform:translateY(10px);
+  transform:translate(-50%, calc(-50% + 10px));
   transition:opacity 450ms var(--cf-ease) 160ms, transform 520ms var(--cf-ease) 160ms;
 }
-.cf_section.is-parked .cf_car_play{opacity:1;transform:none;pointer-events:auto}
+.cf_section.is-parked .cf_car_play{opacity:1;transform:translate(-50%, -50%);pointer-events:auto}
 .cf_section.is-drifting .cf_ui,
 .cf_section.is-drifting .cf_car_play{opacity:0 !important;pointer-events:none !important;transition:opacity 240ms ease-out}
 
 .cf_play_btn{
   display:inline-flex;align-items:center;gap:10px;
-  padding:12px 22px;border-radius:999px;
-  background:rgba(12,8,20,.74);
-  border:1px solid rgba(201,160,255,.30);
-  color:#f4effb;
-  font:500 14px/1 'Inter Tight',sans-serif;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:14px 28px;border-radius:999px;
+  background:linear-gradient(135deg, #7b2fe0 0%, #9b4dff 100%);
+  border:1px solid rgba(238,220,255,.68);
+  color:#ffffff;
+  font:600 14.5px/1 'Inter Tight',sans-serif;
+  letter-spacing:.01em;
+  box-shadow:0 12px 32px rgba(123,47,224,.52), 0 0 0 1px rgba(201,160,255,.22);
   cursor:pointer;
-  transition:background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 150ms ease-out;
+  transition:background 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 150ms ease-out, box-shadow 160ms ease-out;
 }
-.cf_play_btn svg{width:14px;height:14px;display:block;color:#c9a0ff;transition:color 160ms}
-.cf_play_btn:hover{background:#f4effb;border-color:#f4effb;color:#07050c}
+.cf_play_btn svg{width:14px;height:14px;display:block;color:#ffffff;transition:color 160ms}
+.cf_play_btn:hover{background:#f4effb;border-color:#ffffff;color:#07050c;box-shadow:0 14px 36px rgba(244,239,251,.36);transform:translateY(-2px)}
 .cf_play_btn:hover svg{color:#07050c}
 .cf_play_btn:active{transform:scale(.97)}
 
@@ -1030,8 +1031,8 @@ document.addEventListener('DOMContentLoaded', function() {
   .cf_sub{font-size:13.5px;max-width:300px}
   .cf_socials{gap:18px}
   .cf_bottom{padding-top:14px;padding-right:56px}
-  .cf_car_play{right:auto;left:50%;transform:translate(-50%, 10px);bottom:146px}
-  .cf_section.is-parked .cf_car_play{transform:translate(-50%, 0)}
+  .cf_car_play{left:50%;top:74%}
+  .cf_play_btn{padding:13px 24px;font-size:14px}
 }
 </style>
 
@@ -1100,8 +1101,10 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
   if (!sec) return;
   const canvas    = sec.querySelector('[data-cf-canvas]');
   const replayBtn = sec.querySelector('[data-cf-replay]');
-  const copyBtn   = sec.querySelector('[data-cf-copy]');
-  const playBtn   = sec.querySelector('[data-cf-play]');
+  const copyBtn    = sec.querySelector('[data-cf-copy]');
+  const playBtn    = sec.querySelector('[data-cf-play]');
+  const carPlayBox = sec.querySelector('.cf_car_play');
+  const carAnchor  = new THREE.Vector3();
   const toast     = document.querySelector('[data-cf-toast]');
   const gLoader   = document.querySelector('[data-cf-gloader]');
   if (!canvas) return;
@@ -1628,6 +1631,19 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
     }
 
     renderer.render(scene, cam);
+
+    // Anchor "Play game" button directly underneath the 3D Porsche center on every viewport aspect ratio!
+    if (carPlayBox && !driftOut && parkedFired){
+      carAnchor.set(PARK_X, -0.18, PARK_Z + 0.35).project(cam);
+      const sw = sec.clientWidth || window.innerWidth;
+      const sh = sec.clientHeight || window.innerHeight;
+      const sx = (carAnchor.x * 0.5 + 0.5) * sw;
+      const sy = (-carAnchor.y * 0.5 + 0.5) * sh + (isMob ? 30 : 44);
+      const safeX = Math.max(115, Math.min(sw - 115, sx));
+      const safeY = Math.max(sh * 0.56, Math.min(sh - (isMob ? 132 : 104), sy));
+      carPlayBox.style.left = safeX.toFixed(1) + 'px';
+      carPlayBox.style.top  = safeY.toFixed(1) + 'px';
+    }
   }
   requestAnimationFrame(loop);
 
@@ -3531,7 +3547,11 @@ html.is-wh-lock,html.is-wh-lock body{touch-action:none !important;overscroll-beh
       const rect = track.getBoundingClientRect();
       const top = rect.top + (window.scrollY || window.pageYOffset);
       const span = Math.max(1, track.offsetHeight - window.innerHeight);
-      window.scrollTo({ top: Math.round(top + clamp01(targetP) * span), behavior });
+      const dest = Math.round(top + clamp01(targetP) * span);
+      if (window.lenis && window.lenis.scrollTo){
+        try { window.lenis.scrollTo(dest, { immediate: behavior !== 'smooth', force: true }); } catch (e) {}
+      }
+      window.scrollTo({ top: dest, behavior });
     }
   };
   window.__cinemaStage = state;
@@ -3637,12 +3657,16 @@ html.is-wh-lock,html.is-wh-lock body{touch-action:none !important;overscroll-beh
       const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const curP = whStartP + (whTargetP - whStartP) * ease;
       const { top, span } = getTrackMetrics();
-      window.scrollTo(0, Math.round(top + curP * span));
+      const finalY = Math.round(top + curP * span);
+      window.scrollTo(0, finalY);
       state.rawP = curP;
       state.p = curP;
       if (t >= 1){
         whAutoActive = false;
         state.autoScrolling = false;
+        if (window.lenis && window.lenis.scrollTo){
+          try { window.lenis.scrollTo(finalY, { immediate: true, force: true }); } catch (e) {}
+        }
         setWhLock(false);
       }
     } else {
@@ -3718,7 +3742,7 @@ html.is-wh-lock,html.is-wh-lock body{touch-action:none !important;overscroll-beh
  * @author: Jack Doyle
  */var ns,rs,rh=typeof Symbol==="function"?Symbol():"_split",Mc,J1=()=>Mc||ft.register(window.gsap),oh=typeof Intl<"u"&&"Segmenter"in Intl?new Intl.Segmenter:0,os=(t)=>!t?[]:typeof t==="string"?os(document.querySelectorAll(t)):("length"in t)?Array.from(t).reduce((e,n)=>(typeof n==="string"?e.push(...os(n)):e.push(n),e),[]):[t],ih=(t)=>os(t).filter((e)=>e&&e.nodeType===1),Lc=[],Sc=function(){},eb={add:(t)=>t()},tb=/\s+/g,sh=new RegExp("\\p{RI}\\p{RI}|\\p{Emoji}(\\p{EMod}|\\u{FE0F}\\u{20E3}?|[\\u{E0020}-\\u{E007E}]+\\u{E007F})?(\\u{200D}\\p{Emoji}(\\p{EMod}|\\u{FE0F}\\u{20E3}?|[\\u{E0020}-\\u{E007E}]+\\u{E007F})?)*|.","gu"),ma={left:0,top:0,width:0,height:0},nb=(t,e)=>{while(++e<t.length&&t[e]===ma);return t[e]||ma},ah=({element:t,html:e,ariaL:n,ariaH:r})=>{t.innerHTML=e,n?t.setAttribute("aria-label",n):t.removeAttribute("aria-label"),r?t.setAttribute("aria-hidden",r):t.removeAttribute("aria-hidden")},lh=(t,e)=>{if(e){let n=new Set(t.join("").match(e)||Lc),r=t.length,o,i,s,a;if(n.size)while(--r>-1){i=t[r];for(s of n)if(s.startsWith(i)&&s.length>i.length){o=0,a=i;while(s.startsWith(a+=t[r+ ++o])&&a.length<s.length);if(o&&a.length===s.length){t[r]=s,t.splice(r+1,o);break}}}}return t},ch=(t)=>window.getComputedStyle(t).display==="inline"&&(t.style.display="inline-block"),ni=(t,e,n)=>e.insertBefore(typeof t==="string"?document.createTextNode(t):t,n),Rc=(t,e,n)=>{let r=e[t+"sClass"]||"",{tag:o="div",aria:i="auto",propIndex:s=!1}=e,a=t==="line"?"block":"inline-block",l=r.indexOf("++")>-1,u=(c)=>{let d=document.createElement(o),h=n.length+1;if(r&&(d.className=r+(l?" "+r+h:"")),s&&d.style.setProperty("--"+t,h+""),i!=="none"&&d.setAttribute("aria-hidden","true"),o!=="span")d.style.position="relative",d.style.display=a;return d.textContent=c,n.push(d),d};return l&&(r=r.replace("++","")),u.collection=n,u},rb=(t,e,n,r)=>{let o=Rc("line",n,r),i=window.getComputedStyle(t).textAlign||"left";return(s,a)=>{let l=o("");l.style.textAlign=i,t.insertBefore(l,e[s]);for(;s<a;s++)l.appendChild(e[s]);l.normalize()}},uh=(t,e,n,r,o,i,s,a,l,u)=>{var c;let d=Array.from(t.childNodes),h=0,{wordDelimiter:f,reduceWhiteSpace:p=!0,prepareText:m}=e,g=t.getBoundingClientRect(),_=g,w=!p&&window.getComputedStyle(t).whiteSpace.substring(0,3)==="pre",y=0,v=n.collection,x,S,b,M,C,E,F,A,k,R,L,D,P,N,I,T,G,Q;if(typeof f==="object")b=f.delimiter||f,S=f.replaceWith||"";else S=f===""?"":f||" ";x=S!==" ";for(;h<d.length;h++)if(M=d[h],M.nodeType===3){if(I=M.textContent||"",p)I=I.replace(tb," ");else if(w)I=I.replace(/\n/g,S+`
 `);m&&(I=m(I,t)),M.textContent=I,C=S||b?I.split(b||S):I.match(a)||Lc,G=C[C.length-1],A=x?G.slice(-1)===" ":!G,G||C.pop(),_=g,F=x?C[0].charAt(0)===" ":!C[0],F&&ni(" ",t,M),C[0]||C.shift(),lh(C,l),i&&u||(M.textContent="");for(k=1;k<=C.length;k++){if(T=C[k-1],!p&&w&&T.charAt(0)===`
-`)(c=M.previousSibling)==null||c.remove(),ni(document.createElement("br"),t,M),T=T.slice(1);if(!p&&T==="")ni(S,t,M);else if(T===" ")t.insertBefore(document.createTextNode(" "),M);else{if(x&&T.charAt(0)===" "&&ni(" ",t,M),y&&k===1&&!F&&v.indexOf(y.parentNode)>-1)E=v[v.length-1],E.appendChild(document.createTextNode(r?"":T));else E=n(r?"":T),ni(E,t,M),y&&k===1&&!F&&E.insertBefore(y,E.firstChild);if(r){L=oh?lh([...oh.segment(T)].map((ce)=>ce.segment),l):T.match(a)||Lc;for(Q=0;Q<L.length;Q++)E.appendChild(L[Q]===" "?document.createTextNode(" "):r(L[Q]))}if(i&&u){if(I=M.textContent=I.substring(T.length+1,I.length),R=E.getBoundingClientRect(),R.top>_.top&&R.left<=_.left){D=t.cloneNode(),P=t.childNodes[0];while(P&&P!==E)N=P,P=P.nextSibling,D.appendChild(N);t.parentNode.insertBefore(D,t),o&&ch(D)}_=R}if(k<C.length||A)ni(k>=C.length?" ":x&&T.slice(-1)===" "?" "+S:S,t,M)}}t.removeChild(M),y=0}else if(M.nodeType===1){if(s&&s.indexOf(M)>-1)v.indexOf(M.previousSibling)>-1&&v[v.length-1].appendChild(M),y=M;else uh(M,e,n,r,o,i,s,a,l,!0),y=0;o&&ch(M)}},fh=class t{constructor(e,n){this.isSplit=!1,J1(),this.elements=ih(e),this.chars=[],this.words=[],this.lines=[],this.masks=[],this.vars=n,this.elements.forEach((s)=>{var a;n.overwrite!==!1&&((a=s[rh])==null||a._data.orig.filter(({element:l})=>l===s).forEach(ah)),s[rh]=this}),this._split=()=>this.isSplit&&this.split(this.vars);let r=[],o,i=()=>{let s=r.length,a;while(s--){a=r[s];let l=a.element.offsetWidth;if(l!==a.width){a.width=l,this._split();return}}};this._data={orig:r,obs:typeof ResizeObserver<"u"&&new ResizeObserver(()=>{clearTimeout(o),o=setTimeout(i,200)})},Sc(this),this.split(n)}split(e){return(this._ctx||eb).add(()=>{this.isSplit&&this.revert(),this.vars=e=e||this.vars||{};let{type:n="chars,words,lines",aria:r="auto",deepSlice:o=!0,smartWrap:i,onSplit:s,autoSplit:a=!1,specialChars:l,mask:u}=this.vars,c=n.indexOf("lines")>-1,d=n.indexOf("chars")>-1,h=n.indexOf("words")>-1,f=d&&!h&&!c,p=l&&("push"in l?new RegExp("(?:"+l.join("|")+")","gu"):l),m=p?new RegExp(p.source+"|"+sh.source,"gu"):sh,g=!!e.ignore&&ih(e.ignore),{orig:_,animTime:w,obs:y}=this._data,v;if(d||h||c)this.elements.forEach((x,S)=>{_[S]={element:x,html:x.innerHTML,ariaL:x.getAttribute("aria-label"),ariaH:x.getAttribute("aria-hidden")},r==="auto"?x.setAttribute("aria-label",(x.textContent||"").trim()):r==="hidden"&&x.setAttribute("aria-hidden","true");let b=[],M=[],C=[],E=d?Rc("char",e,b):null,F=Rc("word",e,M),A,k,R,L;if(uh(x,e,F,E,f,o&&(c||f),g,m,p,!1),c){let D=os(x.childNodes),P=rb(x,D,e,C),N,I=[],T=0,G=D.map((te)=>te.nodeType===1?te.getBoundingClientRect():ma),Q=ma,ce;for(A=0;A<D.length;A++)if(N=D[A],N.nodeType===1)if(N.nodeName==="BR"){if(!A||D[A-1].nodeName!=="BR")I.push(N),P(T,A+1);T=A+1,Q=nb(G,A)}else{if(ce=G[A],A&&ce.top>Q.top&&ce.left<Q.left+Q.width-1)P(T,A),T=A;Q=ce}T<A&&P(T,A),I.forEach((te)=>{var he;return(he=te.parentNode)==null?void 0:he.removeChild(te)})}if(!h){for(A=0;A<M.length;A++)if(k=M[A],d||!k.nextSibling||k.nextSibling.nodeType!==3)if(i&&!c){R=document.createElement("span"),R.style.whiteSpace="nowrap";while(k.firstChild)R.appendChild(k.firstChild);k.replaceWith(R)}else k.replaceWith(...k.childNodes);else if(L=k.nextSibling,L&&L.nodeType===3)L.textContent=(k.textContent||"")+(L.textContent||""),k.remove();M.length=0,x.normalize()}this.lines.push(...C),this.words.push(...M),this.chars.push(...b)}),u&&this[u]&&this.masks.push(...this[u].map((x)=>{let S=x.cloneNode();return x.replaceWith(S),S.appendChild(x),x.className&&(S.className=x.className.trim().split(" ").map((b)=>b+"-mask").join(" ")),S.style.overflow="clip",S}));if(this.isSplit=!0,rs&&c&&a&&rs.addEventListener("loadingdone",this._split),(v=s&&s(this))&&v.totalTime)this._data.anim=w?v.totalTime(w):v;c&&a&&this.elements.forEach((x,S)=>{_[S].width=x.offsetWidth,y&&y.observe(x)})}),this}kill(){let{obs:e}=this._data;e&&e.disconnect(),rs==null||rs.removeEventListener("loadingdone",this._split)}revert(){var e,n;if(this.isSplit){let{orig:r,anim:o}=this._data;if(this.kill(),r.forEach(ah),this.chars.length=this.words.length=this.lines.length=r.length=this.masks.length=0,this.isSplit=!1,o)this._data.animTime=o.totalTime(),o.revert();(n=(e=this.vars).onRevert)==null||n.call(e,this)}return this}static create(e,n){return new t(e,n)}static register(e){if(ns=ns||e||window.gsap,ns)os=ns.utils.toArray,Sc=ns.core.context||Sc;if(!Mc&&window.innerWidth>0)rs=document.fonts,Mc=!0}};fh.version="3.15.0";var ft=fh;var dh=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;var ee=()=>window.matchMedia("(max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)").matches,hh=()=>{let t=navigator,e=/\bOS (\d+)_\d+(?:_\d+)? like Mac OS X/.exec(navigator.userAgent);return e!==null&&+e[1]<17||(t.deviceMemory??8)<4||t.connection?.saveData===!0};Ii.registerPlugin(V,ft);V.config({ignoreMobileResize:!0});var ob={ease:"expo.out",duration:1.2};Ii.defaults(ob);var dt=dh(),U=Ii;var Cc=()=>{let t=document.body?.firstElementChild;return t instanceof HTMLElement&&t.classList.contains("w-editor-publish-node")},Pc=new Set,ph=null,kc=!1,mh=()=>{let t=Cc();if(t===kc)return;kc=t,console.log("Editor state changed to:",t),Pc.forEach((e)=>e(t))};function ib(){if(ph)return;kc=Cc();let t=new MutationObserver(mh);ph=t;let e=()=>{t.observe(document.body,{childList:!0,subtree:!1}),mh()};if(document.body)e();else document.addEventListener("DOMContentLoaded",e,{once:!0})}function gt(t=null){ib();let e=Cc();if(t)Pc.add(t),t(e);return e}function gh(t){Pc.delete(t)}var sb={infinite:!1,lerp:0.1,smoothWheel:!0,touchMultiplier:2},ab=["touchstart","touchmove","touchend"],lb={touchstart:"onTouchStart",touchmove:"onTouchMove",touchend:"onTouchEnd"},bh=!0,yh=!1;function _h(t){let e=t.virtualScroll,n=e?.element,r=t.isStopped||t.isLocked||!!t.options.syncTouch;if(!n?.addEventListener||yh||r===bh)return;bh=r;for(let o of ab){let i=e[lb[o]];if(typeof i!=="function")continue;n.removeEventListener(o,i),n.addEventListener(o,i,{passive:!r})}}var Oc=-1;window.addEventListener("scroll",(t)=>t.target===document&&(Oc=Date.now()),{capture:!0,passive:!0});class wh extends af{#e=U.ticker.add((t)=>this.raf(t*1000));constructor(){super(sb);this.on("scroll",this.#r.bind(this));let t=this;if(typeof t.updateClassName==="function"){let e=t.updateClassName.bind(this);t.updateClassName=()=>{e(),_h(this)},_h(this)}}#r(t){let e=this.isScrolling==="native"&&Oc===Date.now();if(Oc=-1,!e)V.update();this.notify(t)}destroy(){yh=!0,super.destroy()}toTop(){this.scrollTo(0,{immediate:!0})}#t=[];add(t,e=0,n=Symbol()){let r=this.#t.findIndex((o)=>o.priority>e);if(r===-1)this.#t.push({fn:t,priority:e,id:n});else this.#t.splice(r,0,{fn:t,priority:e,id:n});return()=>this.remove(n)}remove(t){this.#t=this.#t.filter((e)=>e.id!==t)}notify(t){if(this.#t.length<1)return;this.#t.forEach((e)=>e.fn(t))}}var Ct=new wh;gt((t)=>{if(t)Ct.destroy();else Ct.start()});class Dc{#e=[];add(t,e=0,n=Symbol()){let r=this.#e.findIndex((o)=>o.priority>e);if(r===-1)this.#e.push({fn:t,priority:e,id:n});else this.#e.splice(r,0,{fn:t,priority:e,id:n});return()=>this.remove(n)}remove(t){this.#e=this.#e.filter((e)=>e.id!==t)}notify(t){if(this.#e.length<1)return;this.#e.forEach((e)=>e.fn(t))}}class vh extends Dc{constructor(){super();U.ticker.add(this.update.bind(this))}update(t,e){this.notify({deltaTime:e/1000,time:t*0.01})}}class xh extends Dc{width=window.innerWidth;height=window.innerHeight;timeoutId=null;debounceDelay=100;constructor(){super();window.addEventListener("resize",this.update.bind(this))}update(){if(this.timeoutId)window.clearTimeout(this.timeoutId);this.timeoutId=window.setTimeout(()=>{let{innerWidth:t,innerHeight:e}=window;if(t!==this.width||e!==this.height)this.width=t,this.height=e,this.notify({width:this.width,height:this.height});this.timeoutId=null},this.debounceDelay)}}var Ft=new vh,Vr=new xh;var It=!0,Th=typeof window<"u"&&window.TICK_FIRST_HIT?window.TICK_FIRST_HIT:null,Nc=performance.now(),Fc=Th?Nc-Th:null,cb=performance.timeOrigin||(performance.timing&&performance.timing.navigationStart?performance.timing.navigationStart:Date.now()),Bc=performance.now(),Ah=Bc,Eh=!0,ya=null,wa=null,Rh=()=>{ya=performance.now()};if(typeof document<"u"){if(document.readyState==="complete"||document.readyState==="interactive")ya=performance.now();else document.addEventListener("DOMContentLoaded",Rh);if(It&&"PerformanceObserver"in window)try{new PerformanceObserver((e)=>{for(let n of e.getEntries()){let r=n;if(r.name==="first-contentful-paint"&&!wa)wa=r.startTime}}).observe({entryTypes:["paint"]})}catch(t){}}var ub=null;async function fb(){if(typeof Worker>"u")return null;try{let e=new Blob([`
+`)(c=M.previousSibling)==null||c.remove(),ni(document.createElement("br"),t,M),T=T.slice(1);if(!p&&T==="")ni(S,t,M);else if(T===" ")t.insertBefore(document.createTextNode(" "),M);else{if(x&&T.charAt(0)===" "&&ni(" ",t,M),y&&k===1&&!F&&v.indexOf(y.parentNode)>-1)E=v[v.length-1],E.appendChild(document.createTextNode(r?"":T));else E=n(r?"":T),ni(E,t,M),y&&k===1&&!F&&E.insertBefore(y,E.firstChild);if(r){L=oh?lh([...oh.segment(T)].map((ce)=>ce.segment),l):T.match(a)||Lc;for(Q=0;Q<L.length;Q++)E.appendChild(L[Q]===" "?document.createTextNode(" "):r(L[Q]))}if(i&&u){if(I=M.textContent=I.substring(T.length+1,I.length),R=E.getBoundingClientRect(),R.top>_.top&&R.left<=_.left){D=t.cloneNode(),P=t.childNodes[0];while(P&&P!==E)N=P,P=P.nextSibling,D.appendChild(N);t.parentNode.insertBefore(D,t),o&&ch(D)}_=R}if(k<C.length||A)ni(k>=C.length?" ":x&&T.slice(-1)===" "?" "+S:S,t,M)}}t.removeChild(M),y=0}else if(M.nodeType===1){if(s&&s.indexOf(M)>-1)v.indexOf(M.previousSibling)>-1&&v[v.length-1].appendChild(M),y=M;else uh(M,e,n,r,o,i,s,a,l,!0),y=0;o&&ch(M)}},fh=class t{constructor(e,n){this.isSplit=!1,J1(),this.elements=ih(e),this.chars=[],this.words=[],this.lines=[],this.masks=[],this.vars=n,this.elements.forEach((s)=>{var a;n.overwrite!==!1&&((a=s[rh])==null||a._data.orig.filter(({element:l})=>l===s).forEach(ah)),s[rh]=this}),this._split=()=>this.isSplit&&this.split(this.vars);let r=[],o,i=()=>{let s=r.length,a;while(s--){a=r[s];let l=a.element.offsetWidth;if(l!==a.width){a.width=l,this._split();return}}};this._data={orig:r,obs:typeof ResizeObserver<"u"&&new ResizeObserver(()=>{clearTimeout(o),o=setTimeout(i,200)})},Sc(this),this.split(n)}split(e){return(this._ctx||eb).add(()=>{this.isSplit&&this.revert(),this.vars=e=e||this.vars||{};let{type:n="chars,words,lines",aria:r="auto",deepSlice:o=!0,smartWrap:i,onSplit:s,autoSplit:a=!1,specialChars:l,mask:u}=this.vars,c=n.indexOf("lines")>-1,d=n.indexOf("chars")>-1,h=n.indexOf("words")>-1,f=d&&!h&&!c,p=l&&("push"in l?new RegExp("(?:"+l.join("|")+")","gu"):l),m=p?new RegExp(p.source+"|"+sh.source,"gu"):sh,g=!!e.ignore&&ih(e.ignore),{orig:_,animTime:w,obs:y}=this._data,v;if(d||h||c)this.elements.forEach((x,S)=>{_[S]={element:x,html:x.innerHTML,ariaL:x.getAttribute("aria-label"),ariaH:x.getAttribute("aria-hidden")},r==="auto"?x.setAttribute("aria-label",(x.textContent||"").trim()):r==="hidden"&&x.setAttribute("aria-hidden","true");let b=[],M=[],C=[],E=d?Rc("char",e,b):null,F=Rc("word",e,M),A,k,R,L;if(uh(x,e,F,E,f,o&&(c||f),g,m,p,!1),c){let D=os(x.childNodes),P=rb(x,D,e,C),N,I=[],T=0,G=D.map((te)=>te.nodeType===1?te.getBoundingClientRect():ma),Q=ma,ce;for(A=0;A<D.length;A++)if(N=D[A],N.nodeType===1)if(N.nodeName==="BR"){if(!A||D[A-1].nodeName!=="BR")I.push(N),P(T,A+1);T=A+1,Q=nb(G,A)}else{if(ce=G[A],A&&ce.top>Q.top&&ce.left<Q.left+Q.width-1)P(T,A),T=A;Q=ce}T<A&&P(T,A),I.forEach((te)=>{var he;return(he=te.parentNode)==null?void 0:he.removeChild(te)})}if(!h){for(A=0;A<M.length;A++)if(k=M[A],d||!k.nextSibling||k.nextSibling.nodeType!==3)if(i&&!c){R=document.createElement("span"),R.style.whiteSpace="nowrap";while(k.firstChild)R.appendChild(k.firstChild);k.replaceWith(R)}else k.replaceWith(...k.childNodes);else if(L=k.nextSibling,L&&L.nodeType===3)L.textContent=(k.textContent||"")+(L.textContent||""),k.remove();M.length=0,x.normalize()}this.lines.push(...C),this.words.push(...M),this.chars.push(...b)}),u&&this[u]&&this.masks.push(...this[u].map((x)=>{let S=x.cloneNode();return x.replaceWith(S),S.appendChild(x),x.className&&(S.className=x.className.trim().split(" ").map((b)=>b+"-mask").join(" ")),S.style.overflow="clip",S}));if(this.isSplit=!0,rs&&c&&a&&rs.addEventListener("loadingdone",this._split),(v=s&&s(this))&&v.totalTime)this._data.anim=w?v.totalTime(w):v;c&&a&&this.elements.forEach((x,S)=>{_[S].width=x.offsetWidth,y&&y.observe(x)})}),this}kill(){let{obs:e}=this._data;e&&e.disconnect(),rs==null||rs.removeEventListener("loadingdone",this._split)}revert(){var e,n;if(this.isSplit){let{orig:r,anim:o}=this._data;if(this.kill(),r.forEach(ah),this.chars.length=this.words.length=this.lines.length=r.length=this.masks.length=0,this.isSplit=!1,o)this._data.animTime=o.totalTime(),o.revert();(n=(e=this.vars).onRevert)==null||n.call(e,this)}return this}static create(e,n){return new t(e,n)}static register(e){if(ns=ns||e||window.gsap,ns)os=ns.utils.toArray,Sc=ns.core.context||Sc;if(!Mc&&window.innerWidth>0)rs=document.fonts,Mc=!0}};fh.version="3.15.0";var ft=fh;var dh=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;var ee=()=>window.matchMedia("(max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px)").matches,hh=()=>{let t=navigator,e=/\bOS (\d+)_\d+(?:_\d+)? like Mac OS X/.exec(navigator.userAgent);return e!==null&&+e[1]<17||(t.deviceMemory??8)<4||t.connection?.saveData===!0};Ii.registerPlugin(V,ft);V.config({ignoreMobileResize:!0});var ob={ease:"expo.out",duration:1.2};Ii.defaults(ob);var dt=dh(),U=Ii;var Cc=()=>{let t=document.body?.firstElementChild;return t instanceof HTMLElement&&t.classList.contains("w-editor-publish-node")},Pc=new Set,ph=null,kc=!1,mh=()=>{let t=Cc();if(t===kc)return;kc=t,console.log("Editor state changed to:",t),Pc.forEach((e)=>e(t))};function ib(){if(ph)return;kc=Cc();let t=new MutationObserver(mh);ph=t;let e=()=>{t.observe(document.body,{childList:!0,subtree:!1}),mh()};if(document.body)e();else document.addEventListener("DOMContentLoaded",e,{once:!0})}function gt(t=null){ib();let e=Cc();if(t)Pc.add(t),t(e);return e}function gh(t){Pc.delete(t)}var sb={infinite:!1,lerp:0.1,smoothWheel:!0,touchMultiplier:2},ab=["touchstart","touchmove","touchend"],lb={touchstart:"onTouchStart",touchmove:"onTouchMove",touchend:"onTouchEnd"},bh=!0,yh=!1;function _h(t){let e=t.virtualScroll,n=e?.element,r=t.isStopped||t.isLocked||!!t.options.syncTouch;if(!n?.addEventListener||yh||r===bh)return;bh=r;for(let o of ab){let i=e[lb[o]];if(typeof i!=="function")continue;n.removeEventListener(o,i),n.addEventListener(o,i,{passive:!r})}}var Oc=-1;window.addEventListener("scroll",(t)=>t.target===document&&(Oc=Date.now()),{capture:!0,passive:!0});class wh extends af{#e=U.ticker.add((t)=>this.raf(t*1000));constructor(){super(sb);this.on("scroll",this.#r.bind(this));let t=this;if(typeof t.updateClassName==="function"){let e=t.updateClassName.bind(this);t.updateClassName=()=>{e(),_h(this)},_h(this)}}#r(t){let e=this.isScrolling==="native"&&Oc===Date.now();if(Oc=-1,!e)V.update();this.notify(t)}destroy(){yh=!0,super.destroy()}toTop(){this.scrollTo(0,{immediate:!0})}#t=[];add(t,e=0,n=Symbol()){let r=this.#t.findIndex((o)=>o.priority>e);if(r===-1)this.#t.push({fn:t,priority:e,id:n});else this.#t.splice(r,0,{fn:t,priority:e,id:n});return()=>this.remove(n)}remove(t){this.#t=this.#t.filter((e)=>e.id!==t)}notify(t){if(this.#t.length<1)return;this.#t.forEach((e)=>e.fn(t))}}var Ct=new wh;window.lenis=Ct;gt((t)=>{if(t)Ct.destroy();else Ct.start()});class Dc{#e=[];add(t,e=0,n=Symbol()){let r=this.#e.findIndex((o)=>o.priority>e);if(r===-1)this.#e.push({fn:t,priority:e,id:n});else this.#e.splice(r,0,{fn:t,priority:e,id:n});return()=>this.remove(n)}remove(t){this.#e=this.#e.filter((e)=>e.id!==t)}notify(t){if(this.#e.length<1)return;this.#e.forEach((e)=>e.fn(t))}}class vh extends Dc{constructor(){super();U.ticker.add(this.update.bind(this))}update(t,e){this.notify({deltaTime:e/1000,time:t*0.01})}}class xh extends Dc{width=window.innerWidth;height=window.innerHeight;timeoutId=null;debounceDelay=100;constructor(){super();window.addEventListener("resize",this.update.bind(this))}update(){if(this.timeoutId)window.clearTimeout(this.timeoutId);this.timeoutId=window.setTimeout(()=>{let{innerWidth:t,innerHeight:e}=window;if(t!==this.width||e!==this.height)this.width=t,this.height=e,this.notify({width:this.width,height:this.height});this.timeoutId=null},this.debounceDelay)}}var Ft=new vh,Vr=new xh;var It=!0,Th=typeof window<"u"&&window.TICK_FIRST_HIT?window.TICK_FIRST_HIT:null,Nc=performance.now(),Fc=Th?Nc-Th:null,cb=performance.timeOrigin||(performance.timing&&performance.timing.navigationStart?performance.timing.navigationStart:Date.now()),Bc=performance.now(),Ah=Bc,Eh=!0,ya=null,wa=null,Rh=()=>{ya=performance.now()};if(typeof document<"u"){if(document.readyState==="complete"||document.readyState==="interactive")ya=performance.now();else document.addEventListener("DOMContentLoaded",Rh);if(It&&"PerformanceObserver"in window)try{new PerformanceObserver((e)=>{for(let n of e.getEntries()){let r=n;if(r.name==="first-contentful-paint"&&!wa)wa=r.startTime}}).observe({entryTypes:["paint"]})}catch(t){}}var ub=null;async function fb(){if(typeof Worker>"u")return null;try{let e=new Blob([`
       function calculateTBT(longTaskDurations) {
         return longTaskDurations
           .filter((duration) => duration > 50)
@@ -5823,11 +5847,20 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
     let lastScrollY = window.scrollY || 0;
     const AUTO_DUR = 2.15; // seconds for full 30° launch -> over-lens pass -> Vektor+CRT handoff
 
+    function syncScrollTo(y){
+      const ty = Math.max(0, Math.round(y));
+      if (window.lenis && window.lenis.scrollTo){
+        try { window.lenis.scrollTo(ty, { immediate: true, force: true }); } catch (e) {}
+      }
+      window.scrollTo(0, ty);
+      lastScrollY = ty;
+    }
+
     function jumpToVektor(){
       const nextSec = document.getElementById('cinema-stage') || document.getElementById('vektor-crt');
       if (!nextSec) return;
       const top = nextSec.getBoundingClientRect().top + (window.scrollY || window.pageYOffset);
-      window.scrollTo({ top: Math.round(top), behavior: 'auto' });
+      syncScrollTo(top);
     }
 
     function setCarScrollLock(on){
@@ -5845,12 +5878,11 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
       autoState = 'playing';
       autoElapsed = 0;
       handoffDone = false;
-      // Pin viewport cleanly onto #drive-showcase and lock scroll (desktop + mobile touch) until the car finishes crossing!
+      // Pin viewport cleanly onto #drive-showcase and stop Lenis + manual scroll cleanly (ZERO flicker!)
       const r = sec.getBoundingClientRect();
       lockY = Math.round(r.top + (window.scrollY || window.pageYOffset));
+      syncScrollTo(lockY);
       setCarScrollLock(true);
-      window.scrollTo({ top: lockY, behavior: 'auto' });
-      lastScrollY = lockY;
     }
 
     // Hard block wheel / touch / keyboard scroll while the car transition is playing, AND catch mobile swipe-up to start!
@@ -5860,8 +5892,9 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
       if (e.deltaY > 4 && autoState === 'idle' && forcedP === null){
         const r = sec.getBoundingClientRect();
         const vh = window.innerHeight || 800;
-        if (r.top <= vh * 0.72 && r.bottom > vh * 0.35){
+        if (r.top <= vh * 0.45 && r.bottom > vh * 0.45){
           e.preventDefault();
+          e.stopPropagation();
           startAutoPlay();
         }
       }
@@ -5875,7 +5908,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         if (scTouchStartY - e.touches[0].clientY > 10){
           const r = sec.getBoundingClientRect();
           const vh = window.innerHeight || 800;
-          if (r.top <= vh * 0.72 && r.bottom > vh * 0.35){
+          if (r.top <= vh * 0.45 && r.bottom > vh * 0.45){
             e.preventDefault();
             e.stopPropagation();
             startAutoPlay();
@@ -5889,11 +5922,11 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
       }
     }, { capture: true });
 
-    // Trigger auto-play as soon as the user scrolls down into #drive-showcase, and pin lockY while playing!
+    // Trigger auto-play cleanly once #drive-showcase enters view, with Lenis synced so it never flickers back to #projects!
     function checkAutoTrigger(){
       if (scrollLocked){
         const curY = window.scrollY || window.pageYOffset || 0;
-        if (Math.abs(curY - lockY) > 1) window.scrollTo(0, lockY);
+        if (Math.abs(curY - lockY) > 2) syncScrollTo(lockY);
         return;
       }
       const y = window.scrollY || window.pageYOffset || 0;
@@ -5902,8 +5935,8 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
       if (forcedP !== null) return;
       const r = sec.getBoundingClientRect();
       const vh = window.innerHeight || 800;
-      // Reset cleanly whenever user scrolls back up onto or above the showcase so the 30° Porsche is ALWAYS visible
-      if (r.top > vh * 0.78 || (!scrollingDown && r.top >= -180 && r.top <= vh * 0.55)){
+      // Reset cleanly only once the user has clearly scrolled back above #drive-showcase
+      if (r.top > vh * 0.85){
         if (autoState !== 'idle'){
           autoState = 'idle'; autoElapsed = 0; curP = 0; launchFired = false; handoffDone = false;
           if (wipeEl){ wipeEl.style.opacity = '0'; wipeEl.style.transform = 'translate3d(0,-100%,0)'; }
@@ -5914,7 +5947,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
         if (autoState === 'idle'){ autoState = 'done'; curP = 0; }
         return;
       }
-      if (scrollingDown && autoState === 'idle' && r.top <= vh * 0.58 && r.bottom > vh * 0.45){
+      if (scrollingDown && autoState === 'idle' && r.top <= vh * 0.30 && r.bottom > vh * 0.55){
         startAutoPlay();
       }
     }
